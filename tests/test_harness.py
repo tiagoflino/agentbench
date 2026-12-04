@@ -93,6 +93,18 @@ class TestCmdHarnessEndToEnd(unittest.TestCase):
             self.assertFalse((home / "runs" / "blocked" / "broken" / "t1-knapsack").exists())
 
 
+class TestCatalogListing(unittest.TestCase):
+    def test_reads_codex_model_catalog_without_gateway(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / ".codex"
+            home.mkdir()
+            catalog = Path(tmp) / "catalog.json"
+            catalog.write_text(json.dumps({"models": [{"slug": "a/b"}, {"id": "c/d"}]}))
+            (home / "config.toml").write_text(f'model_catalog_json = "{catalog}"\n')
+            s = Settings(codex_home=home, harness="codex", provider_url=None)
+            self.assertEqual(harnesses.list_models(s), ["a/b", "c/d"])
+
+
 class _Models(BaseHTTPRequestHandler):
     def do_GET(self):
         body = json.dumps({"data": [{"id": "acme/good"}, {"id": "acme/better"}]}).encode()

@@ -4,7 +4,7 @@
 
 - Python 3.10+
 - an agent harness: `codex`, `claude`, or any CLI you can template with `--harness cmd`
-- optionally an OpenAI-compatible gateway (only needed for isolated Codex runs)
+- no gateway required: the model is expected to be configured in your harness
 - `git` (t21, t24) and `npx` (browser MCP for t15/t24)
 
 ```bash
@@ -14,24 +14,23 @@ agentbench doctor
 ## Pick a harness
 
 ```bash
-agentbench run --harness codex  --gateway http://127.0.0.1:3425 --models ...   # isolated
-agentbench run --harness codex  --inherit --models ...                        # your auth
-agentbench run --harness claude --models "sonnet"                             # Claude Code
-agentbench run --harness cmd --agent-cmd "my-agent {prompt}" --models ...     # anything
+agentbench run --models ...                                        # harness config (default)
+agentbench run --harness codex --provider-url http://127.0.0.1:3425 --models ...  # pinned
+agentbench run --harness claude --models "sonnet"
+agentbench run --harness cmd --agent-cmd "my-agent {prompt}" --models ...
 ```
 
-With `--gateway`, `agentbench` writes a clean `CODEX_HOME` with a provider named
-`magpie` pointing at that URL. Without a gateway nothing is generated and your
-own login/config is used:
+In the default mode nothing is generated: the model must already work in your
+harness (`codex login`, `~/.codex/config.toml`, `ANTHROPIC_API_KEY`, …).
+`--provider-url` (alias `--gateway`) is the opt-in isolation mode for Codex.
 
 ```bash
-export AGENTBENCH_GATEWAY=http://127.0.0.1:3425
+export AGENTBENCH_PROVIDER_URL=http://127.0.0.1:3425   # optional
 export AGENTBENCH_CODEX=/usr/local/bin/codex
 export AGENTBENCH_HARNESS=codex
 ```
 
-Model ids are passed through unchanged, so they must match your catalog. See
-[harnesses.md](harnesses.md) for the full matrix.
+Model ids are passed through unchanged. See [harnesses.md](harnesses.md).
 
 ## Build
 

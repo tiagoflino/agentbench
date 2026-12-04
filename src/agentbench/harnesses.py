@@ -36,7 +36,7 @@ class CodexHarness(Harness):
 
     def prepare(self, settings: Settings) -> dict[str, str]:
         env = dict(os.environ)
-        if settings.isolate and settings.gateway:
+        if settings.isolate and settings.provider_url:
             env["CODEX_HOME"] = str(write_harness_home(settings))
         return env
 
@@ -188,17 +188,55 @@ def get_harness(name: str) -> Harness:
         raise SystemExit(f"unknown harness {name!r}; choose from {', '.join(HARNESSES)}")
 
 
-def list_models(settings: Settings) -> list[str] | None:
-    """Models the harness can enumerate itself, or None when it cannot."""
-    if settings.harness != "codex" or not settings.gateway:
+def _catalog_models(settings: Settings) -> list[str] | None:
+    """Models from the Codex model catalog, when the user has one configured."""
+    import tomllib
+
+    home = Path(settings.codex_home).expanduser() if settings.codex_home else Path("~/.codex").expanduser()
+    cfg = home / "config.toml"
+    if not cfg.exists():
         return None
-    url = settings.gateway.rstrip("/") + "/v1/models"
     try:
-        with urllib.request.urlopen(url, timeout=5) as resp:
-            payload = json.loads(resp.read())
+        data = tomllib.loads(cfg.read_text())
     except Exception:
         return None
-    return sorted(m.get("id") for m in payload.get("data", []) if m.get("id"))
+    catalog = data.get("model_catalog_json")
+    if not catalog:
+        return None
+    path = Path(catalog).expanduser()
+    if not path.exists():
+        return None
+    try:
+        payload = json.loads(path.read_text())
+    except Exception:
+        return None
+    entries = payload.get("models") or payload.get("data") or []
+    out = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        slug = entry.get("slug") or entry.get("id") or entry.get("model") or entry.get("name")
+        if slug:
+            out.append(str(slug))
+    return sorted(set(out)) or None
+
+
+def list_models(settings: Settings) -> list[str] | None:
+    """Models the harness can enumerate, or None when it cannot.
+
+    Order: explicit provider URL (HTTP) -> Codex model catalog -> unknown.
+    """
+    if settings.provider_url and settings.harness == "codex":
+        url = settings.provider_url.rstrip("/") + "/v1/models"
+        try:
+            with urllib.request.urlopen(url, timeout=5) as resp:
+                payload = json.loads(resp.read())
+        except Exception:
+            return None
+        return sorted(m.get("id") for m in payload.get("data", []) if m.get("id")) or None
+    if settings.harness == "codex":
+        return _catalog_models(settings)
+    return None
 
 
 def probe(settings: Settings, model: str, timeout: int = 180) -> tuple[bool, str]:

@@ -51,8 +51,8 @@ git clone https://github.com/tiagoflino/agentbench && cd agentbench
 python3 -m pip install -e ".[dev]"
 ```
 
-Requirements: Python 3.10+, the `codex` CLI, an OpenAI-compatible gateway
-(default `http://127.0.0.1:3425`), and `npx` for the browser tasks.
+Requirements: Python 3.10+, an agent harness (`codex`, `claude`, `gemini`,
+`opencode` or any CLI), and `npx` for the browser tasks. No gateway needed.
 
 ## Quickstart
 
@@ -69,11 +69,11 @@ agentbench grade ~/.cache/agentbench/runs/first --weights examples/weights.toml
 Any harness works — Codex with or without a gateway, Claude Code, or your own CLI:
 
 ```bash
-agentbench models --harness codex --gateway http://127.0.0.1:3425 --filter qwen
+agentbench models --harness codex --filter qwen      # reads your Codex catalog
 agentbench preflight --harness claude --models sonnet
 
-agentbench run --harness codex    --gateway http://127.0.0.1:3425 --models ...   # isolated
-agentbench run --harness codex    --inherit --models ...                        # your auth
+agentbench run --models ...                          # uses your harness config (default)
+agentbench run --provider-url http://127.0.0.1:3425 --models ...   # pin a provider (optional)
 agentbench run --harness claude   --models "sonnet"
 agentbench run --harness gemini   --models "gemini-2.5-pro"
 agentbench run --harness opencode --models "opencode-go/qwen4-max"

@@ -4,6 +4,12 @@
 model comes from** (provider/auth). The benchmark is the same either way; only
 the process boundary changes.
 
+**You do not need a gateway.** The normal mode is: the model is already
+configured in the harness (login, `config.toml`, `ANTHROPIC_API_KEY`, …) and
+`agentbench` simply runs the harness against the task directory. A provider URL
+exists only as an optional escape hatch to pin an isolated, reproducible
+provider for one run.
+
 | harness | binary | needs a gateway | auth source | model listing |
 |---|---|---|---|---|---|
 | `codex` | `codex` | optional | gateway, `OPENAI_API_KEY`, or your `~/.codex` | yes, via gateway `/v1/models` |
@@ -15,27 +21,34 @@ the process boundary changes.
 Isolation: only the Codex adapter writes a clean `CODEX_HOME`, and only when
 `--gateway` is set. Every other harness runs in your ambient environment.
 
-## Codex with a gateway
-
-Reproducible runs: a throwaway `CODEX_HOME` with a single provider pointing at
-the gateway.
+## Codex (default: use your config)
 
 ```bash
-agentbench run --harness codex --gateway http://127.0.0.1:3425 \
-  --models "opencode-go/qwen3.8-flash,opencode-go/deepseek-v4.1-flash"
+agentbench run --models "opencode-go/qwen3.8-flash,opencode-go/deepseek-v4.1-flash"
 ```
 
-## Codex without a gateway
+`agentbench` does not generate or override any config; the selected model must
+exist in your Codex setup. Preflight checks that against your model catalog.
 
-Use whatever auth the CLI already has (`codex login`, `OPENAI_API_KEY`, custom
-`config.toml`). `--inherit` is the explicit form of this mode.
+## Codex with a pinned provider (optional)
+
+Only when you want a reproducible, isolated provider for that run — e.g. pointing
+Codex at a local proxy instead of your default:
 
 ```bash
-agentbench run --harness codex --inherit --models "gpt-5.1-codex"
+agentbench run --harness codex --provider-url http://127.0.0.1:3425 \
+  --models "opencode-go/qwen3.8-flash"
 ```
 
-No gateway and no `--inherit` behaves the same way: without a gateway there is
-nothing to authenticate against, so the adapter does not fabricate a config.
+`--gateway` is accepted as an alias. Provider name/token default to `agentbench`
+and can be set with `AGENTBENCH_PROVIDER_TOKEN`.
+
+## How the model is validated
+
+Without a provider URL, `agentbench models` reads `model_catalog_json` from your
+Codex config and `preflight` checks the id against it (no tokens spent). With
+`--provider-url` it asks `/v1/models` instead. Other harnesses are probed with a
+one-line turn.
 
 ## Preflight: is the model actually usable?
 

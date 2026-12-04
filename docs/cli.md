@@ -50,7 +50,7 @@ agentbench run --models "provider/model-a,provider/model-b" \
 | `--resume` | skip tasks that already have a non-empty `last.txt` |
 | `--no-preflight` | skip the model availability check |
 | `--harness` | `codex` (default), `claude`, or `cmd` — see [harnesses.md](harnesses.md) |
-| `--gateway` | OpenAI-compatible gateway; only Codex uses it, and only then is a clean `CODEX_HOME` generated |
+| `--provider-url` / `--gateway` | optional: pin Codex to this provider URL in a throwaway `CODEX_HOME`; default is to use your harness config |
 | `--agent-cmd` | template for `--harness cmd` (`{prompt}`, `{model}`, `{cwd}`, `$AGENTBENCH_LAST`) |
 | `--inherit` | do not isolate the agent config; use your own login/config |
 
@@ -70,8 +70,9 @@ stderr.log
 agentbench models --harness codex --gateway http://127.0.0.1:3425 --filter qwen
 ```
 
-Lists model ids when the harness can enumerate them (Codex + gateway). For other
-harnesses it explains how to probe instead.
+Lists model ids when the harness can enumerate them: from your Codex
+`model_catalog_json`, or from `/v1/models` when `--provider-url` is given. For
+other harnesses it explains how to probe instead.
 
 ## preflight
 
@@ -128,7 +129,8 @@ are built. Exits non-zero if something is missing.
 |---|---|---|
 | `AGENTBENCH_HOME` | `~/.cache/agentbench` | workspace root |
 | `AGENTBENCH_CODEX` | macOS app bundle path | codex binary |
-| `AGENTBENCH_GATEWAY` | `http://127.0.0.1:3425` | OpenAI-compatible gateway written into the generated `CODEX_HOME` |
+| `AGENTBENCH_PROVIDER_URL` | unset | optional provider URL for isolated Codex runs (`AGENTBENCH_GATEWAY` also accepted) |
+| `AGENTBENCH_PROVIDER_TOKEN` | `agentbench` | bearer token written into the isolated provider config |
 | `AGENTBENCH_HARNESS` | `codex` | default harness |
 
 ## Exit codes

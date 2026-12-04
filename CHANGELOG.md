@@ -6,6 +6,16 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-04
+
+### Changed
+- A gateway is no longer part of the mental model: the default is "the model is
+  configured in the harness". `--provider-url` (alias `--gateway`) is an optional
+  isolation mode for Codex only, with configurable provider name/token.
+- `agentbench models` now enumerates models from the Codex model catalog when no
+  provider URL is given, so preflight works without any gateway.
+- Docs rewritten around harness-configured models.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
@@ -81,7 +91,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   reporting, reference solutions for every graded task.
 - Homebrew formula (`tiagoflino/agentbench`) and PyPI package (`agentbench-ai`).
 
-[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/tiagoflino/agentbench/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/tiagoflino/agentbench/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/tiagoflino/agentbench/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/tiagoflino/agentbench/compare/v0.2.0...v0.3.0

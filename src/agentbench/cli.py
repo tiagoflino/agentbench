@@ -25,8 +25,8 @@ def _settings(args) -> Settings:
     s.workers = getattr(args, "workers", None) or s.workers
     if getattr(args, "harness", None):
         s.harness = args.harness
-    if getattr(args, "gateway", None):
-        s.gateway = args.gateway
+    if getattr(args, "provider_url", None):
+        s.provider_url = args.provider_url
     if getattr(args, "agent_cmd", None):
         s.agent_cmd = args.agent_cmd
     if hasattr(args, "isolate"):
@@ -135,7 +135,8 @@ def cmd_models(args) -> int:
     rows = [m for m in known if pattern in m.lower()]
     for model in rows:
         print(model)
-    print(f"\n{len(rows)} model(s) from {s.gateway}")
+    source = s.provider_url or "codex model catalog"
+    print(f"\n{len(rows)} model(s) from {source}")
     return 0
 
 
@@ -182,16 +183,16 @@ def cmd_doctor(args) -> int:
     checks.append(("git", shutil.which("git") is not None, shutil.which("git") or ""))
     checks.append(("npx (browser MCP)", shutil.which("npx") is not None,
                    shutil.which("npx") or ""))
-    if s.gateway:
+    if s.provider_url:
         ok = False
         try:
-            with urllib.request.urlopen(s.gateway.rstrip("/") + "/v1/models", timeout=3) as r:
+            with urllib.request.urlopen(s.provider_url.rstrip("/") + "/v1/models", timeout=3) as r:
                 ok = r.status == 200
         except Exception:
             ok = False
-        checks.append(("gateway", ok, s.gateway))
+        checks.append(("provider URL", ok, s.provider_url))
     else:
-        checks.append(("gateway", True, "not set (using ambient auth)"))
+        checks.append(("provider URL", True, "not set (harness config is used)"))
     built = len(all_tasks(s))
     checks.append(("tasks built", built > 0, f"{built} in {s.tasks_dir}"))
     width = max(len(c[0]) for c in checks)
@@ -258,7 +259,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--tasks", action="append", help="task ids (default: all built)")
     r.add_argument("--harness", choices=sorted(HARNESSES),
                    help="agent harness to drive (default: codex or $AGENTBENCH_HARNESS)")
-    r.add_argument("--gateway", help="OpenAI-compatible gateway for harnesses that support it")
+    r.add_argument("--provider-url", "--gateway", dest="provider_url",
+                   help="optional base URL for an isolated Codex provider")
     r.add_argument("--agent-cmd", help="command template for --harness cmd; "
                                        "placeholders: {prompt} {model} {cwd}")
     r.add_argument("--inherit", dest="isolate", action="store_false",
@@ -280,14 +282,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     ml = sub.add_parser("models", help="list models the harness can enumerate")
     ml.add_argument("--harness", choices=sorted(HARNESSES))
-    ml.add_argument("--gateway")
+    ml.add_argument("--provider-url", "--gateway", dest="provider_url")
     ml.add_argument("--filter", help="substring filter")
     ml.set_defaults(func=cmd_models)
 
     pf = sub.add_parser("preflight", help="check that models are usable before a run")
     pf.add_argument("--models", action="append", required=True)
     pf.add_argument("--harness", choices=sorted(HARNESSES))
-    pf.add_argument("--gateway")
+    pf.add_argument("--provider-url", "--gateway", dest="provider_url")
     pf.add_argument("--agent-cmd")
     pf.add_argument("--inherit", dest="isolate", action="store_false")
     pf.set_defaults(func=cmd_preflight)
