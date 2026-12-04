@@ -15,5 +15,10 @@ run:
 grade:
 	agentbench grade "$${RUN_DIR:?set RUN_DIR}"
 
+publish:
+	python3 -m build
+	twine check dist/*
+	twine upload dist/*
+
 clean:
 	rm -rf build dist src/*.egg-info

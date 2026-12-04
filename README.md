@@ -24,7 +24,12 @@ $ agentbench list
 ## Install
 
 ```bash
-pipx install agentbench-ai     # or: pip install agentbench-ai
+brew install tiagoflino/agentbench/agentbench   # Homebrew tap
+# or
+pipx install agentbench-ai                      # PyPI
+# or
+uv tool install agentbench-ai
+
 agentbench doctor
 ```
 
