@@ -17,6 +17,7 @@ from pathlib import Path
 
 import os
 
+REF = Path(__file__).resolve().parent.parent / "reference"
 ROOT = Path(os.environ.get("AGENTBENCH_ROOT", Path.home() / ".cache" / "agentbench")).expanduser()
 TASKS = ROOT / "tasks"
 HIDDEN = ROOT / "hidden"
@@ -721,7 +722,7 @@ def _load_ref(path: Path):
 
 def t9() -> None:
     d = fresh(TASKS / "t9-engine")
-    engine = _load_ref(ROOT / "tools" / "refsol" / "t9" / "engine.py")
+    engine = _load_ref(REF / "t9" / "engine.py")
     scenarios = {
         "01_price_time": [
             {"type": "limit", "id": "S1", "account": "A", "side": "sell", "price": 10010, "qty": 5},
@@ -977,7 +978,7 @@ trailing commas and malformed data.
 Standard library only. End your final message with:
 SUMMARY: <one line on the edge case you found hardest>
 ''')
-    ref = _load_ref(ROOT / "tools" / "refsol" / "t11" / "csvkit" / "parse.py")
+    ref = _load_ref(REF / "t11" / "csvkit" / "parse.py")
     cases = [
         "", "a,b\n", "a,b", "a,b\r\n", "a,,b\n", ",,\n", "a,b\n\n",
         '"a,b",c\n', '"a""b",c\n', '"a\nb",c\n', '"a\r\nb",c\r\n',
@@ -1044,7 +1045,7 @@ def t12() -> None:
         ("8", "adjust", "1000", "fix, twice"),
     ]
     _write_csv(d / "data" / "events.csv", ["id", "kind", "amount", "note"], events)
-    q = _load_ref(ROOT / "tools" / "refsol" / "t12" / "q.py")
+    q = _load_ref(REF / "t12" / "q.py")
     queries = [
         "SELECT region, channel, units FROM sales.csv WHERE units > 2 ORDER BY region",
         "SELECT units * price_cents AS total FROM sales.csv WHERE units IS NOT NULL ORDER BY total DESC LIMIT 3",

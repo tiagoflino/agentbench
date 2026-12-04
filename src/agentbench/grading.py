@@ -363,7 +363,7 @@ def _rich(run_dir: Path, rows, weights) -> None:
     summary.add_column("tools", justify="right")
     for r in rows:
         med = run_dir / r["slug"]
-        cells = [r["model"].split("/")[-1],
+        cells = [r["model"][:24],
                  f"[{ui.colour(r['overall'])}]{r['overall']:.1f}[/]"]
         if weights:
             cells.append(f"{_weighted(r, weights):.1f}")
@@ -375,7 +375,7 @@ def _rich(run_dir: Path, rows, weights) -> None:
     matrix = Table(box=box.SIMPLE_HEAD, pad_edge=False)
     matrix.add_column("task", no_wrap=True, style="dim")
     for r in rows:
-        matrix.add_column(r["model"].split("/")[-1][:22], justify="right")
+        matrix.add_column(r["model"][:24][:22], justify="right")
     for task in TASKS:
         matrix.add_row(task, *[ui.score_cell(r["tasks"][task][0]) for r in rows])
     overall = Table(box=box.SIMPLE, show_header=False, pad_edge=False)
@@ -388,7 +388,7 @@ def _rich(run_dir: Path, rows, weights) -> None:
     ctab = Table(box=box.SIMPLE_HEAD, pad_edge=False)
     ctab.add_column("category", style="dim")
     for r in rows:
-        ctab.add_column(r["model"].split("/")[-1][:22], justify="right")
+        ctab.add_column(r["model"][:24][:22], justify="right")
     for cat in cats:
         cells = []
         for r in rows:

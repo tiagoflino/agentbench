@@ -6,6 +6,15 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-04
+
+### Fixed
+- `agentbench build` from an installed package failed for t9, t11, t12 and t24:
+  builders still pointed at the old `tools/refsol` path instead of the packaged
+  `reference/` directory. Full builds now work outside the source tree.
+- Grade tables no longer truncate a model id to its last path segment
+  (`group/free` was rendered as `free`).
+
 ## [0.4.2] - 2026-12-04
 
 ### Added
@@ -98,7 +107,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   reporting, reference solutions for every graded task.
 - Homebrew formula (`tiagoflino/agentbench`) and PyPI package (`agentbench-ai`).
 
-[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/tiagoflino/agentbench/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/tiagoflino/agentbench/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/tiagoflino/agentbench/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/tiagoflino/agentbench/compare/v0.3.1...v0.4.0

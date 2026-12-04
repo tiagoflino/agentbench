@@ -1,2 +1,2 @@
 """agentbench - agentic coding benchmark (local vs cloud models)."""
-__version__ = "0.4.2"
+__version__ = "0.4.3"

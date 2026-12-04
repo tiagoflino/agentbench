@@ -308,7 +308,7 @@ print(f"SCORE {sum(1 for _, ok, _ in res if ok)}/{len(res)}")
 def t24(root, w, fresh, hidden, tasks, answers):
     d = fresh(tasks / "t24-gauntlet")
     w(d / "site" / "index.html", SITE_HTML)
-    shutil.copy(root / "tools/refsol/t24/serve.py", d / "serve.py")
+    shutil.copy(REF / "t24" / "serve.py", d / "serve.py")
     w(d / "task.md", T24_TASK)
     repo = d / "repo"
     repo.mkdir(parents=True)
