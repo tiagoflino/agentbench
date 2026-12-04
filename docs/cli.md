@@ -1,0 +1,113 @@
+# CLI reference
+
+```
+agentbench [--home DIR] <command> [options]
+```
+
+Global:
+
+| flag | meaning |
+|---|---|
+| `--home DIR` | workspace (default `~/.cache/agentbench`, or `$AGENTBENCH_HOME`) |
+| `--version` | print version |
+
+## build
+
+Generate fixtures, hidden tests and `answers.json`.
+
+```bash
+agentbench build                     # all 26 tasks (~1 min, ~400 MB)
+agentbench build --only t1-knapsack,t14-logic
+```
+
+`--only` accepts a comma or space separated list and is repeatable. Building a
+subset rewrites `answers.json` with just those tasks.
+
+## list
+
+```bash
+agentbench list          # mark built tasks with *
+agentbench list --json   # [{"task": "t1-knapsack", "category": "algorithms", "built": true}, ...]
+```
+
+## run
+
+```bash
+agentbench run --models "provider/model-a,provider/model-b" \
+               [--tasks t1-knapsack,t26-stream] [--run-id NAME] \
+               [--timeout 900] [--effort low|medium|high] [--resume]
+```
+
+| flag | meaning |
+|---|---|
+| `--models` | required; comma/space separated, repeatable. One lane per model |
+| `--tasks` | subset; default all built tasks |
+| `--run-id` | directory under `runs/`; default UTC timestamp |
+| `--timeout` | per task, seconds (default 900) |
+| `--effort` | `model_reasoning_effort` forwarded to the harness |
+| `--resume` | skip tasks that already have a non-empty `last.txt` |
+
+Each task directory receives:
+
+```
+events.jsonl   # harness event stream (JSONL)
+last.txt       # final assistant message
+exit_code      # 0 ok, 124 timeout, other = harness failure
+duration_s
+stderr.log
+```
+
+## grade
+
+```bash
+agentbench grade ~/.cache/agentbench/runs/r1
+agentbench grade ~/.cache/agentbench/runs/r1 --weights examples/weights.toml
+```
+
+Prints a per-task table, a per-category table, timing and token usage; writes
+`report.json` into the run directory.
+
+## compare
+
+```bash
+agentbench compare RUN1 RUN2 RUN3
+```
+
+Aggregates graded runs (requires `report.json` in each) into `mean (min-max)`
+per task and the per-model mean overall.
+
+## selftest
+
+```bash
+agentbench build          # selftest needs the full suite
+agentbench selftest
+```
+
+Builds each task with its reference solution and asserts the grader returns 100.
+This is the fairness check for the suite itself.
+
+## doctor
+
+```bash
+agentbench doctor
+```
+
+Checks the codex binary, git, npx (browser MCP), the gateway and whether tasks
+are built. Exits non-zero if something is missing.
+
+## Environment variables
+
+| variable | default | meaning |
+|---|---|---|
+| `AGENTBENCH_HOME` | `~/.cache/agentbench` | workspace root |
+| `AGENTBENCH_CODEX` | macOS app bundle path | codex binary |
+| `AGENTBENCH_GATEWAY` | `http://127.0.0.1:3425` | OpenAI-compatible gateway written into the generated `CODEX_HOME` |
+
+## Exit codes
+
+| code | meaning |
+|---|---|
+| 0 | success |
+| 2 | usage error (unknown task, missing file) |
+| 124 | task timeout (recorded per task, not the CLI) |
+| 1 | doctor found a missing prerequisite |

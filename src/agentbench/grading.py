@@ -57,6 +57,22 @@ def pct(passed: int, total: int) -> float:
     return 100.0 * passed / total if total else 0.0
 
 
+def _weighted(row, weights) -> float:
+    """Weighted mean of category scores. Categories absent from weights are skipped."""
+    cats: dict[str, list[float]] = {}
+    for task, (score, _) in row["tasks"].items():
+        cats.setdefault(META.get(task, "other"), []).append(score)
+    total_w = 0.0
+    acc = 0.0
+    for cat, vals in cats.items():
+        w = float(weights.get(cat, 0.0))
+        if w <= 0:
+            continue
+        acc += w * (sum(vals) / len(vals))
+        total_w += w
+    return acc / total_w if total_w else row["overall"]
+
+
 def grade_task(task: str, d: Path) -> tuple[float, str]:
     msg = last_msg(d)
     a = ANS.get(task.split("-")[0], {})
@@ -251,6 +267,17 @@ def grade_task(task: str, d: Path) -> tuple[float, str]:
 
 def main() -> None:
     run_dir = Path(sys.argv[1]).resolve()
+    weights = None
+    if "--weights" in sys.argv:
+        import tomllib
+
+        wpath = Path(sys.argv[sys.argv.index("--weights") + 1])
+        raw = wpath.read_text()
+        if wpath.suffix == ".json":
+            weights = json.loads(raw)
+        else:
+            weights = tomllib.loads(raw)
+        weights = weights.get("categories", weights)
     rows = []
     for slug_dir in sorted(p for p in run_dir.iterdir() if p.is_dir()):
         model_name = slug_dir.name
@@ -277,7 +304,7 @@ def main() -> None:
         rows.append({"model": model_name, "slug": slug_dir.name,
                      "overall": total / len(TASKS), "tasks": per})
 
-    out = {"run": str(run_dir), "models": []}
+    out = {"run": str(run_dir), "models": [], "weights": weights}
     print(f"\n# Benchmark run {run_dir.name}\n")
     header = "| task | " + " | ".join(r["slug"][:34] for r in rows) + " |"
     print(header)
@@ -289,6 +316,8 @@ def main() -> None:
             cells.append(f"{s:.0f}")
         print(f"| {task} | " + " | ".join(cells) + " |")
     print("| **overall** | " + " | ".join(f"**{r['overall']:.1f}**" for r in rows) + " |")
+    if weights:
+        print("| **weighted** | " + " | ".join(f"**{_weighted(r, weights):.1f}**" for r in rows) + " |")
 
     cats = sorted(set(META.get(t, "other") for t in TASKS))
     print("\n| categoria | " + " | ".join(r["slug"][:34] for r in rows) + " |")
@@ -314,9 +343,12 @@ def main() -> None:
         for task in TASKS:
             s, detail = r["tasks"][task]
             print(f"| {task} | {s:.0f} | {detail.replace('|', '/')} |")
-        out["models"].append({"model": r["model"], "overall": r["overall"],
+        entry = {"model": r["model"], "overall": r["overall"],
                               "wall_s": dur, **u,
-                              "tasks": {t: {"score": v[0], "detail": v[1]} for t, v in r["tasks"].items()}})
+                              "tasks": {t: {"score": v[0], "detail": v[1]} for t, v in r["tasks"].items()}}
+        if weights:
+            entry["weighted"] = _weighted(r, weights)
+        out["models"].append(entry)
 
     (run_dir / "report.json").write_text(json.dumps(out, indent=1))
     print(f"\njson: {run_dir / 'report.json'}")

@@ -88,6 +88,8 @@ def cmd_grade(args) -> int:
     s = _settings(args)
     grading.configure(s.home)
     sys.argv = ["agentbench-grade", str(args.run_dir)]
+    if args.weights:
+        sys.argv += ["--weights", str(args.weights)]
     grading.main()
     return 0
 
@@ -125,6 +127,39 @@ def cmd_doctor(args) -> int:
     return rc
 
 
+def cmd_compare(args) -> int:
+    """Aggregate several graded runs (repetitions) into mean/min-max tables."""
+    import statistics
+
+    runs = []
+    for entry in args.run_dirs:
+        path = Path(entry).expanduser() / "report.json"
+        if not path.exists():
+            print(f"error: {path} not found - grade the run first", file=sys.stderr)
+            return 2
+        runs.append(json.loads(path.read_text()))
+    per_model: dict[str, list[dict]] = {}
+    for rep in runs:
+        for m in rep["models"]:
+            per_model.setdefault(m["model"], []).append(m)
+    tasks = sorted(next(iter(per_model.values()))[0]["tasks"])
+    print("| task | " + " | ".join(n.split("/")[-1] for n in per_model) + " |")
+    print("|---" * (len(per_model) + 1) + "|")
+    for t in tasks:
+        cells = []
+        for name, reps in per_model.items():
+            vals = [r["tasks"][t]["score"] for r in reps]
+            cells.append(f"{statistics.mean(vals):.0f} ({min(vals):.0f}-{max(vals):.0f})")
+        print(f"| {t} | " + " | ".join(cells) + " |")
+    print("| **overall** | " + " | ".join(
+        f"**{statistics.mean([r['overall'] for r in reps]):.1f}**"
+        for reps in per_model.values()) + " |")
+    print()
+    for name, reps in per_model.items():
+        print(f"{name}: " + " ".join(f"{r['overall']:.1f}" for r in reps))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="agentbench",
@@ -154,6 +189,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     g = sub.add_parser("grade", help="grade a run directory")
     g.add_argument("run_dir")
+    g.add_argument("--weights", help="TOML/JSON file with [categories] weights")
     g.set_defaults(func=cmd_grade)
 
     st = sub.add_parser("selftest", help="validate every grader against its reference")
@@ -161,6 +197,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     d = sub.add_parser("doctor", help="check local prerequisites")
     d.set_defaults(func=cmd_doctor)
+
+    c = sub.add_parser("compare", help="aggregate repetitions (needs graded runs)")
+    c.add_argument("run_dirs", nargs="+")
+    c.set_defaults(func=cmd_compare)
     return p
 
 

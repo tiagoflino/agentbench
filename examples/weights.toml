@@ -1,0 +1,25 @@
+# Optional category weights for grading: agentbench grade RUN --weights examples/weights.toml
+#
+# Without a weights file every task counts equally (overall = mean of 26 tasks).
+# With this file, the overall score becomes the weighted mean of category scores,
+# so you can emphasise what matters for your decision.
+#
+# This example says: shipping software (tooling, long-horizon, precision) matters
+# more than isolated puzzles (algorithms, numerics).
+[categories]
+tooling = 3.0
+long-horizon = 3.0
+precision = 2.5
+judgment = 2.5
+performance = 2.0
+systems = 2.0
+refactor = 1.5
+concurrency = 1.5
+spec-precision = 1.0
+debugging = 1.0
+forensics = 1.0
+robustness = 1.0
+long-context = 1.0
+reasoning = 1.0
+numerics = 0.5
+algorithms = 0.5

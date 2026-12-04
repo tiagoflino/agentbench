@@ -21,6 +21,17 @@ $ agentbench list
   t26-stream          performance
 ```
 
+## Documentation
+
+| | |
+|---|---|
+| [Methodology](docs/methodology.md) | what is measured, fairness, determinism, threats to validity |
+| [Task catalog](docs/tasks.md) | all 26 tasks, checks, timeouts, references, category weights |
+| [Scoring](docs/scoring.md) | point model, partial credit per task, weighted mode |
+| [CLI reference](docs/cli.md) | commands, flags, env vars, exit codes |
+| [Running](docs/running.md) | setup, lanes, 3-repetition protocol, artifacts, troubleshooting |
+| [Adding tasks](docs/adding-tasks.md) | authoring guide |
+
 ## Install
 
 ```bash
@@ -51,6 +62,8 @@ agentbench doctor                # check codex / gateway / git / npx
 agentbench run --models "opencode-go/qwen3.8-flash,opencode-go/deepseek-v4.1-flash" \
                --run-id first
 agentbench grade ~/.cache/agentbench/runs/first
+# optional: emphasis on shipping over puzzles
+agentbench grade ~/.cache/agentbench/runs/first --weights examples/weights.toml
 ```
 
 `run` copies every task into an isolated directory (so the model never sees the
