@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import concurrent.futures as cf
+import contextlib
 import os
 import shutil
 import signal
 import subprocess
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import ui
 from .config import Settings, all_tasks, write_harness_home
 
 
@@ -62,7 +65,8 @@ def run_one(settings: Settings, model: str, task: str, dst: Path, harness: Path)
 
 
 def run(settings: Settings, models: list[str], tasks: list[str] | None = None,
-        run_id: str | None = None, resume: bool = False) -> Path:
+        run_id: str | None = None, resume: bool = False,
+        ui_enabled: bool = True) -> Path:
     harness = write_harness_home(settings)
     tasks = tasks or all_tasks(settings)
     if not tasks:
@@ -70,6 +74,8 @@ def run(settings: Settings, models: list[str], tasks: list[str] | None = None,
     run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     runs = settings.runs_dir / run_id
     runs.mkdir(parents=True, exist_ok=True)
+
+    dash = ui.RunDashboard(models, tasks, runs) if ui_enabled else None
 
     def lane(model: str):
         slug = _slug(model)
@@ -79,16 +85,39 @@ def run(settings: Settings, models: list[str], tasks: list[str] | None = None,
             if resume and (dst / "last.txt").exists() and (dst / "exit_code").exists() \
                     and (dst / "last.txt").stat().st_size:
                 print(f"[skip] {slug}/{task}", flush=True)
+                if dash:
+                    dash.done(model, task, 0, 0)
                 continue
             if dst.exists():
                 shutil.rmtree(dst)
+            if dash:
+                dash.running(model, task)
             res = run_one(settings, model, task, dst, harness)
-            print(f"[{time.strftime('%H:%M:%S')}] {slug}/{task} exit={res['exit']} "
-                  f"{res['seconds']}s", flush=True)
+            if dash:
+                dash.done(model, task, res["exit"], res["seconds"])
+            else:
+                print(f"[{time.strftime('%H:%M:%S')}] {slug}/{task} exit={res['exit']} "
+                      f"{res['seconds']}s", flush=True)
             results.append(res)
         return results
 
-    with cf.ThreadPoolExecutor(max_workers=max(1, len(models))) as pool:
-        list(pool.map(lane, models))
+    live = ui.live(dash.render()) if dash else contextlib.nullcontext()
+    stop = threading.Event()
+
+    def ticker():
+        while not stop.wait(0.4):
+            live.update(dash.render())
+
+    with live:
+        worker = threading.Thread(target=ticker, daemon=True) if dash else None
+        if worker:
+            worker.start()
+        try:
+            with cf.ThreadPoolExecutor(max_workers=max(1, len(models))) as pool:
+                list(pool.map(lane, models))
+        finally:
+            stop.set()
+            if dash:
+                live.update(dash.render())
     (runs / "models.txt").write_text("\n".join(models) + "\n")
     return runs

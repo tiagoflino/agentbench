@@ -77,7 +77,8 @@ def cmd_run(args) -> int:
         if unknown:
             print(f"error: unknown task(s): {', '.join(unknown)}", file=sys.stderr)
             return 2
-    runs = run(s, models, tasks=tasks, run_id=args.run_id, resume=args.resume)
+    runs = run(s, models, tasks=tasks, run_id=args.run_id, resume=args.resume,
+               ui_enabled=not args.plain)
     print(f"runs: {runs}")
     return 0
 
@@ -90,6 +91,8 @@ def cmd_grade(args) -> int:
     sys.argv = ["agentbench-grade", str(args.run_dir)]
     if args.weights:
         sys.argv += ["--weights", str(args.weights)]
+    if args.markdown:
+        sys.argv.append("--markdown")
     grading.main()
     return 0
 
@@ -166,6 +169,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Agentic coding benchmark: build tasks, run models, grade runs.")
     p.add_argument("--version", action="version", version=f"agentbench {__version__}")
     p.add_argument("--home", help=f"workspace directory (default: {default_home()})")
+    p.add_argument("--plain", action="store_true", help="disable colors/live dashboard")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     b = sub.add_parser("build", help="generate task fixtures and hidden tests")
@@ -190,6 +194,7 @@ def build_parser() -> argparse.ArgumentParser:
     g = sub.add_parser("grade", help="grade a run directory")
     g.add_argument("run_dir")
     g.add_argument("--weights", help="TOML/JSON file with [categories] weights")
+    g.add_argument("--markdown", action="store_true", help="print markdown instead of tables")
     g.set_defaults(func=cmd_grade)
 
     st = sub.add_parser("selftest", help="validate every grader against its reference")
@@ -205,7 +210,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
+    from . import ui
+
     args = build_parser().parse_args(argv)
+    ui.set_plain(bool(getattr(args, "plain", False)))
     return args.func(args)
 
 

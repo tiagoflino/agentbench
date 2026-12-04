@@ -10,6 +10,7 @@ Global:
 |---|---|
 | `--home DIR` | workspace (default `~/.cache/agentbench`, or `$AGENTBENCH_HOME`) |
 | `--version` | print version |
+| `--plain` | disable colors and the live dashboard (also forces markdown grading) |
 
 ## build
 
@@ -64,8 +65,9 @@ agentbench grade ~/.cache/agentbench/runs/r1
 agentbench grade ~/.cache/agentbench/runs/r1 --weights examples/weights.toml
 ```
 
-Prints a per-task table, a per-category table, timing and token usage; writes
-`report.json` into the run directory.
+Prints colored per-task and per-category tables, a summary line per model and a
+panel listing every task below 100; writes `report.json` and `report.md` into the
+run directory. `--markdown` prints the markdown report instead.
 
 ## compare
 

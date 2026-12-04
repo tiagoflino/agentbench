@@ -44,6 +44,8 @@ agentbench run \
 ```
 
 - one lane per model, tasks sequential inside a lane;
+- a live dashboard shows each lane's current task and completion counter
+  (`--plain` disables it);
 - each task gets a fresh copy and a per-(model, task) HTTP port;
 - `--resume` continues a crashed run;
 - `--timeout 1500` for the long-horizon tasks.

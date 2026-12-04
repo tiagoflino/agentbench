@@ -265,19 +265,9 @@ def grade_task(task: str, d: Path) -> tuple[float, str]:
     return 0.0, "unknown task"
 
 
-def main() -> None:
-    run_dir = Path(sys.argv[1]).resolve()
-    weights = None
-    if "--weights" in sys.argv:
-        import tomllib
 
-        wpath = Path(sys.argv[sys.argv.index("--weights") + 1])
-        raw = wpath.read_text()
-        if wpath.suffix == ".json":
-            weights = json.loads(raw)
-        else:
-            weights = tomllib.loads(raw)
-        weights = weights.get("categories", weights)
+
+def _collect(run_dir: Path, weights):
     rows = []
     for slug_dir in sorted(p for p in run_dir.iterdir() if p.is_dir()):
         model_name = slug_dir.name
@@ -294,7 +284,7 @@ def main() -> None:
                 continue
             try:
                 score, detail = grade_task(task, d)
-                ec = (d / "exit_code")
+                ec = d / "exit_code"
                 if ec.exists() and ec.read_text().strip() in ("124", "142"):
                     detail += " [TIMEOUT]"
             except Exception as exc:  # noqa
@@ -303,55 +293,161 @@ def main() -> None:
             total += score
         rows.append({"model": model_name, "slug": slug_dir.name,
                      "overall": total / len(TASKS), "tasks": per})
+    return rows
 
-    out = {"run": str(run_dir), "models": [], "weights": weights}
-    print(f"\n# Benchmark run {run_dir.name}\n")
-    header = "| task | " + " | ".join(r["slug"][:34] for r in rows) + " |"
-    print(header)
-    print("|---" * (len(rows) + 1) + "|")
+
+def _stats(run_dir: Path, row) -> dict:
+    ms = [d for d in run_dir.glob(row["slug"] + "/*") if d.is_dir()]
+    dur = sum(int((d / "duration_s").read_text()) for d in ms if (d / "duration_s").exists())
+    u = {"in": 0, "out": 0, "tool_calls": 0}
+    for d in ms:
+        for k, v in usage(d).items():
+            u[k] += v
+    return {"wall_s": dur, **u}
+
+
+def _markdown(run_dir: Path, rows, weights) -> str:
+    out = [f"# Benchmark run {run_dir.name}", ""]
+    out.append("| task | " + " | ".join(r["slug"][:34] for r in rows) + " |")
+    out.append("|---" * (len(rows) + 1) + "|")
     for task in TASKS:
-        cells = []
-        for r in rows:
-            s, _ = r["tasks"][task]
-            cells.append(f"{s:.0f}")
-        print(f"| {task} | " + " | ".join(cells) + " |")
-    print("| **overall** | " + " | ".join(f"**{r['overall']:.1f}**" for r in rows) + " |")
+        out.append(f"| {task} | " + " | ".join(f"{r['tasks'][task][0]:.0f}" for r in rows) + " |")
+    out.append("| **overall** | " + " | ".join(f"**{r['overall']:.1f}**" for r in rows) + " |")
     if weights:
-        print("| **weighted** | " + " | ".join(f"**{_weighted(r, weights):.1f}**" for r in rows) + " |")
-
+        out.append("| **weighted** | " + " | ".join(f"**{_weighted(r, weights):.1f}**" for r in rows) + " |")
     cats = sorted(set(META.get(t, "other") for t in TASKS))
-    print("\n| categoria | " + " | ".join(r["slug"][:34] for r in rows) + " |")
-    print("|---" * (len(rows) + 1) + "|")
+    out += ["", "| category | " + " | ".join(r["slug"][:34] for r in rows) + " |",
+            "|---" * (len(rows) + 1) + "|"]
     for cat in cats:
         cells = []
         for r in rows:
             vals = [r["tasks"][t][0] for t in TASKS if META.get(t, "other") == cat]
             cells.append(f"{sum(vals) / len(vals):.0f}")
-        print(f"| {cat} | " + " | ".join(cells) + " |")
-
+        out.append(f"| {cat} | " + " | ".join(cells) + " |")
     for r in rows:
-        ms = [d for d in run_dir.glob(r["slug"] + "/*") if d.is_dir()]
-        dur = sum(int((d / "duration_s").read_text()) for d in ms if (d / "duration_s").exists())
-        u = {"in": 0, "out": 0, "tool_calls": 0}
-        for d in ms:
-            for k, v in usage(d).items():
-                u[k] += v
-        print(f"\n## {r['model']}\n")
-        print(f"wall time: {dur/60:.1f} min | tokens in/out: {u['in']:,}/{u['out']:,} | tool calls: {u['tool_calls']}")
-        print("\n| task | score | detail |")
-        print("|---|---|---|")
+        out += ["", f"## {r['model']}", "",
+                f"wall time: {r['wall_s']/60:.1f} min | tokens in/out: "
+                f"{r['in']:,}/{r['out']:,} | tool calls: {r['tool_calls']}", "",
+                "| task | score | detail |", "|---|---|---|"]
         for task in TASKS:
             s, detail = r["tasks"][task]
-            print(f"| {task} | {s:.0f} | {detail.replace('|', '/')} |")
-        entry = {"model": r["model"], "overall": r["overall"],
-                              "wall_s": dur, **u,
-                              "tasks": {t: {"score": v[0], "detail": v[1]} for t, v in r["tasks"].items()}}
+            out.append(f"| {task} | {s:.0f} | {detail.replace('|', '/')} |")
+    return "\n".join(out).rstrip() + "\n"
+
+
+def _rich(run_dir: Path, rows, weights) -> None:
+    from rich import box
+    from rich.console import Group
+    from rich.table import Table
+
+    from . import ui
+
+    c = ui.console()
+    c.print(ui.header(run_dir))
+    summary = Table(box=box.SIMPLE_HEAD, pad_edge=False)
+    summary.add_column("model", style="cyan", no_wrap=True)
+    summary.add_column("overall", justify="right")
+    if weights:
+        summary.add_column("weighted", justify="right")
+    summary.add_column("median", justify="right")
+    summary.add_column("wall", justify="right")
+    summary.add_column("tokens in/out", justify="right")
+    summary.add_column("tools", justify="right")
+    for r in rows:
+        med = run_dir / r["slug"]
+        cells = [r["model"].split("/")[-1],
+                 f"[{ui.colour(r['overall'])}]{r['overall']:.1f}[/]"]
+        if weights:
+            cells.append(f"{_weighted(r, weights):.1f}")
+        cells += [f"{r['median_s']:.0f}s", f"{r['wall_s']/60:.0f} min",
+                  f"{r['in']/1e6:.1f}M / {r['out']/1e3:.0f}k", str(r["tool_calls"])]
+        summary.add_row(*cells)
+    c.print(summary)
+
+    matrix = Table(box=box.SIMPLE_HEAD, pad_edge=False)
+    matrix.add_column("task", no_wrap=True, style="dim")
+    for r in rows:
+        matrix.add_column(r["model"].split("/")[-1][:22], justify="right")
+    for task in TASKS:
+        matrix.add_row(task, *[ui.score_cell(r["tasks"][task][0]) for r in rows])
+    overall = Table(box=box.SIMPLE, show_header=False, pad_edge=False)
+    overall.add_row("overall", *[f"[bold]{r['overall']:.1f}[/]" for r in rows])
+    if weights:
+        overall.add_row("weighted", *[f"{_weighted(r, weights):.1f}" for r in rows])
+    c.print(Group(matrix, overall))
+
+    cats = sorted(set(META.get(t, "other") for t in TASKS))
+    ctab = Table(box=box.SIMPLE_HEAD, pad_edge=False)
+    ctab.add_column("category", style="dim")
+    for r in rows:
+        ctab.add_column(r["model"].split("/")[-1][:22], justify="right")
+    for cat in cats:
+        cells = []
+        for r in rows:
+            vals = [r["tasks"][t][0] for t in TASKS if META.get(t, "other") == cat]
+            cells.append(ui.score_cell(sum(vals) / len(vals)))
+        ctab.add_row(cat, *cells)
+    c.print(ctab)
+
+    for r in rows:
+        misses = [(t, r["tasks"][t]) for t in TASKS if r["tasks"][t][0] < 100]
+        if not misses:
+            continue
+        tab = Table(box=box.SIMPLE, pad_edge=False, show_header=True)
+        tab.add_column("task", style="dim", no_wrap=True)
+        tab.add_column("score", justify="right")
+        tab.add_column("detail", overflow="fold", style="grey70")
+        for t, (sc, detail) in misses:
+            tab.add_row(t, ui.score_cell(sc), detail)
+        c.print(ui.Panel(tab, title=f"{r['model']} · {len(misses)} task(s) below 100",
+                         box=box.ROUNDED))
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    run_dir = Path(args[0]).resolve()
+    from . import ui
+
+    markdown = "--markdown" in args or ui.PLAIN
+    weights = None
+    if "--weights" in args:
+        import tomllib
+
+        wpath = Path(args[args.index("--weights") + 1])
+        raw = wpath.read_text()
+        weights = json.loads(raw) if wpath.suffix == ".json" else tomllib.loads(raw)
+        weights = weights.get("categories", weights)
+
+    rows = _collect(run_dir, weights)
+    for r in rows:
+        stats = _stats(run_dir, r)
+        durs = []
+        for d in run_dir.glob(r["slug"] + "/*"):
+            p = d / "duration_s"
+            if d.is_dir() and p.exists():
+                durs.append(int(p.read_text()))
+        r.update(stats)
+        r["median_s"] = sorted(durs)[len(durs) // 2] if durs else 0
+
+    out = {"run": str(run_dir), "weights": weights, "models": []}
+    for r in rows:
+        entry = {"model": r["model"], "overall": r["overall"], "wall_s": r["wall_s"],
+                 "in": r["in"], "out": r["out"], "tool_calls": r["tool_calls"],
+                 "median_s": r["median_s"],
+                 "tasks": {t: {"score": v[0], "detail": v[1]} for t, v in r["tasks"].items()}}
         if weights:
             entry["weighted"] = _weighted(r, weights)
         out["models"].append(entry)
 
-    (run_dir / "report.json").write_text(json.dumps(out, indent=1))
-    print(f"\njson: {run_dir / 'report.json'}")
+    (run_dir / "report.json").write_text(json.dumps(out, indent=1) + "\n")
+    (run_dir / "report.md").write_text(_markdown(run_dir, rows, weights))
+
+    if markdown:
+        print(_markdown(run_dir, rows, weights))
+        print(f"\njson: {run_dir / 'report.json'}")
+    else:
+        _rich(run_dir, rows, weights)
+        ui.console().print(f"[dim]report.json · report.md · {run_dir}[/]")
 
 
 if __name__ == "__main__":

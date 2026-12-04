@@ -71,6 +71,22 @@ hidden tests), injects `CODEX_HOME` with a clean config, and runs one lane per
 model. `grade` prints a per-task table, a per-category table, and writes
 `report.json`.
 
+## Terminal UI
+
+`agentbench run` opens a live dashboard (one lane per model, task state, elapsed
+time, completion counter) while the agents work:
+
+```
+ model                       done   task        state     time
+ ─────────────────────────────────────────────────────────────
+ opencode-go/qwen3.8-flash    9/26   t13-review  ok         74s
+ splash/...IQ3_XXS            7/26   t13-review  running    91s
+```
+
+`agentbench grade` renders colored score tables plus a panel with every task
+below 100 and its detail. Use `--plain` (global) or `grade --markdown` for
+CI-friendly output.
+
 ## How it works
 
 ```
