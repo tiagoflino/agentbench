@@ -24,6 +24,19 @@ class TestCli(unittest.TestCase):
         self.assertEqual(len(rows), 26)
         self.assertTrue(all(r["built"] is False for r in rows))
 
+    def test_bare_invocation_prints_guide(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = run_cli("--home", tmp, "--plain")
+        self.assertEqual(code, 0)
+        self.assertIn("build", out)
+        self.assertIn("agentbench run", out)
+
+    def test_help_command(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code, out = run_cli("--home", tmp, "--plain", "help")
+        self.assertEqual(code, 0)
+        self.assertIn("compare", out)
+
     def test_unknown_task_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             code, _ = run_cli("--home", tmp, "run", "--models", "m", "--tasks", "nope")

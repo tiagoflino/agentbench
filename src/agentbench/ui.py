@@ -130,3 +130,50 @@ def summary_panel(model: str, overall: float, wall_s: float, tokens_in: int,
 
 def group(*items):
     return Group(*items)
+
+
+COMMANDS = [
+    ("build", "generate task fixtures, hidden tests and answers"),
+    ("list", "list the 26 tasks and their categories"),
+    ("models", "list models the harness can enumerate"),
+    ("preflight", "check that models are usable before a run"),
+    ("run", "run tasks against one or more models"),
+    ("grade", "score a run directory (tables + report.json)"),
+    ("compare", "aggregate several graded runs (repetitions)"),
+    ("selftest", "validate every grader against its reference"),
+    ("doctor", "check codex/claude/git/npx/gateway prerequisites"),
+]
+
+
+def welcome(*, version: str, home, built: int, total: int, harness: str,
+            examples: list[tuple[str, str]], plain: bool = False) -> None:
+    """Friendly landing screen for a bare `agentbench` invocation."""
+    if plain:
+        print(f"agentbench {version}  ·  {home}")
+        print(f"{built}/{total} tasks built  ·  harness: {harness}\n")
+        print("commands:")
+        for name, desc in COMMANDS:
+            print(f"  {name:<10} {desc}")
+        print("\nexamples:")
+        for cmd, why in examples:
+            print(f"  {cmd}\n      {why}")
+        return
+
+    c = console()
+    body = Text()
+    body.append(f"tasks    {built}/{total} built\n" if built else "tasks    not built yet\n", style="")
+    body.append(f"harness  {harness}\n\n", style="")
+    for cmd, why in examples:
+        body.append("$ " + cmd + "\n", style="bold cyan")
+        body.append("    " + why + "\n", style="grey70")
+    c.print(Panel(body, title=f"agentbench {version}", title_align="left",
+                  box=box.ROUNDED, padding=(0, 1)))
+
+    tab = Table(box=box.SIMPLE_HEAD, pad_edge=False, show_edge=False)
+    tab.add_column("command", style="cyan", no_wrap=True)
+    tab.add_column("what it does", style="grey70")
+    for name, desc in COMMANDS:
+        tab.add_row(name, desc)
+    c.print(tab)
+    c.print("[dim]agentbench <command> --help   ·   docs: "
+            "https://github.com/tiagoflino/agentbench/tree/main/docs[/]")

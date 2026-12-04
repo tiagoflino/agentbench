@@ -203,6 +203,32 @@ def cmd_doctor(args) -> int:
     return rc
 
 
+def cmd_welcome(args) -> int:
+    from . import __version__, ui
+    from .config import task_catalog
+
+    s = _settings(args)
+    built = len(all_tasks(s))
+    total = len(task_catalog())
+    examples = [
+        ("agentbench build --only t1-knapsack,t14-logic",
+         "generate a fast subset to try things out"),
+        ("agentbench models --harness codex --filter qwen",
+         "see which model ids your harness exposes"),
+        ("agentbench preflight --models opencode-go/qwen3.8-flash",
+         "one cheap turn: is the model really usable?"),
+        ('agentbench run --models "a,b" --run-id r1',
+         "run all built tasks, one lane per model"),
+        ("agentbench grade ~/.cache/agentbench/runs/r1",
+         "score it: per task, per category, report.json"),
+        ("agentbench compare RUN1 RUN2 RUN3",
+         "median across repetitions"),
+    ]
+    ui.welcome(version=__version__, home=s.home, built=built, total=total,
+               harness=s.harness, examples=examples, plain=ui.PLAIN)
+    return 0
+
+
 def cmd_compare(args) -> int:
     """Aggregate several graded runs (repetitions) into mean/min-max tables."""
     import statistics
@@ -243,7 +269,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=f"agentbench {__version__}")
     p.add_argument("--home", help=f"workspace directory (default: {default_home()})")
     p.add_argument("--plain", action="store_true", help="disable colors/live dashboard")
-    sub = p.add_subparsers(dest="cmd", required=True)
+    sub = p.add_subparsers(dest="cmd")
+
+    h = sub.add_parser("help", help="show the command guide")
+    h.set_defaults(func=cmd_welcome)
 
     b = sub.add_parser("build", help="generate task fixtures and hidden tests")
     b.add_argument("--only", action="append", help="restrict to task ids (repeatable)")
@@ -313,6 +342,8 @@ def main(argv=None) -> int:
 
     args = build_parser().parse_args(argv)
     ui.set_plain(bool(getattr(args, "plain", False)))
+    if not getattr(args, "cmd", None):
+        return cmd_welcome(args)
     return args.func(args)
 
 

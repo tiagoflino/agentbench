@@ -6,6 +6,13 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-04
+
+### Added
+- `agentbench` with no arguments (or `agentbench help`) prints a command guide
+  with current state (tasks built, selected harness) and one example per command,
+  instead of an argparse error.
+
 ## [0.4.1] - 2026-12-04
 
 ### Changed
@@ -91,7 +98,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   reporting, reference solutions for every graded task.
 - Homebrew formula (`tiagoflino/agentbench`) and PyPI package (`agentbench-ai`).
 
-[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/tiagoflino/agentbench/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/tiagoflino/agentbench/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/tiagoflino/agentbench/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/tiagoflino/agentbench/compare/v0.3.0...v0.3.1

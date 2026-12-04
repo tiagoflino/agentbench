@@ -56,6 +56,21 @@ Requirements: Python 3.10+, an agent harness (`codex`, `claude`, `gemini`,
 
 ## Quickstart
 
+Running `agentbench` with no arguments shows the command guide, what is already
+built and a copy-pasteable example per command:
+
+```
+╭─ agentbench 0.4.2 ───────────────────────────────────────────────╮
+│ tasks    not built yet                                           │
+│ harness  codex                                                   │
+│                                                                  │
+│ $ agentbench build --only t1-knapsack,t14-logic                  │
+│     generate a fast subset to try things out                     │
+│ $ agentbench run --models "a,b" --run-id r1                      │
+│     run all built tasks, one lane per model                      │
+╰──────────────────────────────────────────────────────────────────╯
+```
+
 ```bash
 agentbench build                 # generate fixtures + hidden tests (~1 min, ~400 MB)
 agentbench doctor                # check codex / gateway / git / npx
