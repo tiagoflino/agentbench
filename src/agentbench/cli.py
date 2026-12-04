@@ -223,6 +223,8 @@ def build_parser() -> argparse.ArgumentParser:
     st.set_defaults(func=cmd_selftest)
 
     d = sub.add_parser("doctor", help="check local prerequisites")
+    d.add_argument("--harness", choices=["codex", "claude", "cmd"],
+                   help="check the prerequisites for a specific harness")
     d.set_defaults(func=cmd_doctor)
 
     c = sub.add_parser("compare", help="aggregate repetitions (needs graded runs)")

@@ -6,6 +6,11 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
+### Fixed
+- `agentbench doctor --harness claude|cmd` now checks the selected harness.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added
@@ -65,7 +70,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   reporting, reference solutions for every graded task.
 - Homebrew formula (`tiagoflino/agentbench`) and PyPI package (`agentbench-ai`).
 
-[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/tiagoflino/agentbench/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/tiagoflino/agentbench/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tiagoflino/agentbench/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/tiagoflino/agentbench/compare/v0.1.0...v0.1.1
