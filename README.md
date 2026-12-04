@@ -69,11 +69,20 @@ agentbench grade ~/.cache/agentbench/runs/first --weights examples/weights.toml
 Any harness works — Codex with or without a gateway, Claude Code, or your own CLI:
 
 ```bash
-agentbench run --harness codex  --gateway http://127.0.0.1:3425 --models ...   # isolated
-agentbench run --harness codex  --inherit --models ...                        # your auth
-agentbench run --harness claude --models "sonnet"
-agentbench run --harness cmd --agent-cmd "aider --message {prompt} --model {model}" --models m
+agentbench models --harness codex --gateway http://127.0.0.1:3425 --filter qwen
+agentbench preflight --harness claude --models sonnet
+
+agentbench run --harness codex    --gateway http://127.0.0.1:3425 --models ...   # isolated
+agentbench run --harness codex    --inherit --models ...                        # your auth
+agentbench run --harness claude   --models "sonnet"
+agentbench run --harness gemini   --models "gemini-2.5-pro"
+agentbench run --harness opencode --models "opencode-go/qwen4-max"
+agentbench run --harness cmd      --agent-cmd "aider --message {prompt} --model {model}" --models m
 ```
+
+Every run preflights the models first (one cheap turn, or the gateway model list)
+and aborts with suggestions when a model is not available; `--no-preflight`
+skips it.
 
 See [docs/harnesses.md](docs/harnesses.md).
 

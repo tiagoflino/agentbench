@@ -13,6 +13,7 @@ from pathlib import Path
 from . import __version__
 from .config import (PKG, Settings, all_tasks, codex_binary, default_home,
                      task_catalog, write_harness_home)
+from .harnesses import HARNESSES, list_models, probe
 
 
 def _settings(args) -> Settings:
@@ -85,10 +86,66 @@ def cmd_run(args) -> int:
         if unknown:
             print(f"error: unknown task(s): {', '.join(unknown)}", file=sys.stderr)
             return 2
+    if args.preflight and not _preflight(s, models):
+        return 2
     runs = run(s, models, tasks=tasks, run_id=args.run_id, resume=args.resume,
                ui_enabled=not args.plain)
     print(f"runs: {runs}")
     return 0
+
+
+def _preflight(s, models) -> bool:
+    from difflib import get_close_matches
+
+    known = list_models(s)
+    failures = []
+    for model in models:
+        if known is not None:
+            if model in known:
+                print(f"ok   {model} (listed by the harness)")
+                continue
+            hint = get_close_matches(model, known, n=3, cutoff=0.5)
+            failures.append((model, "not in the harness model list"
+                             + (f"; did you mean: {', '.join(hint)}" if hint else "")))
+            continue
+        ok, detail = probe(s, model)
+        if ok:
+            print(f"ok   {model} (probe: {detail[:80]})")
+        else:
+            failures.append((model, detail))
+    if failures:
+        print("\npreflight failed:", file=sys.stderr)
+        for model, why in failures:
+            print(f"  FAIL {model}: {why}", file=sys.stderr)
+        print("fix the model/harness or pass --no-preflight", file=sys.stderr)
+        return False
+    return True
+
+
+def cmd_models(args) -> int:
+    s = _settings(args)
+    if getattr(args, "harness", None):
+        s.harness = args.harness
+    known = list_models(s)
+    if known is None:
+        print(f"the {s.harness} harness cannot enumerate models; "
+              f"use `agentbench preflight --harness {s.harness} --models <id>`")
+        return 1
+    pattern = (args.filter or "").lower()
+    rows = [m for m in known if pattern in m.lower()]
+    for model in rows:
+        print(model)
+    print(f"\n{len(rows)} model(s) from {s.gateway}")
+    return 0
+
+
+def cmd_preflight(args) -> int:
+    s = _settings(args)
+    models = _split(args.models) or []
+    if not models:
+        print("error: --models is required", file=sys.stderr)
+        return 2
+    return 0 if _preflight(s, models) else 2
 
 
 def cmd_grade(args) -> int:
@@ -199,13 +256,15 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--models", action="append", required=True,
                    help="model ids, comma or space separated (repeatable)")
     r.add_argument("--tasks", action="append", help="task ids (default: all built)")
-    r.add_argument("--harness", choices=["codex", "claude", "cmd"],
+    r.add_argument("--harness", choices=sorted(HARNESSES),
                    help="agent harness to drive (default: codex or $AGENTBENCH_HARNESS)")
     r.add_argument("--gateway", help="OpenAI-compatible gateway for harnesses that support it")
     r.add_argument("--agent-cmd", help="command template for --harness cmd; "
                                        "placeholders: {prompt} {model} {cwd}")
     r.add_argument("--inherit", dest="isolate", action="store_false",
                    help="reuse your own agent config/auth instead of an isolated home")
+    r.add_argument("--no-preflight", dest="preflight", action="store_false",
+                   help="skip the availability check before running")
     r.add_argument("--run-id")
     r.add_argument("--timeout", type=int)
     r.add_argument("--effort", choices=["minimal", "low", "medium", "high"])
@@ -219,11 +278,25 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--markdown", action="store_true", help="print markdown instead of tables")
     g.set_defaults(func=cmd_grade)
 
+    ml = sub.add_parser("models", help="list models the harness can enumerate")
+    ml.add_argument("--harness", choices=sorted(HARNESSES))
+    ml.add_argument("--gateway")
+    ml.add_argument("--filter", help="substring filter")
+    ml.set_defaults(func=cmd_models)
+
+    pf = sub.add_parser("preflight", help="check that models are usable before a run")
+    pf.add_argument("--models", action="append", required=True)
+    pf.add_argument("--harness", choices=sorted(HARNESSES))
+    pf.add_argument("--gateway")
+    pf.add_argument("--agent-cmd")
+    pf.add_argument("--inherit", dest="isolate", action="store_false")
+    pf.set_defaults(func=cmd_preflight)
+
     st = sub.add_parser("selftest", help="validate every grader against its reference")
     st.set_defaults(func=cmd_selftest)
 
     d = sub.add_parser("doctor", help="check local prerequisites")
-    d.add_argument("--harness", choices=["codex", "claude", "cmd"],
+    d.add_argument("--harness", choices=sorted(HARNESSES),
                    help="check the prerequisites for a specific harness")
     d.set_defaults(func=cmd_doctor)
 

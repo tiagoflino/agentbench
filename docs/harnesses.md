@@ -4,11 +4,16 @@
 model comes from** (provider/auth). The benchmark is the same either way; only
 the process boundary changes.
 
-| harness | needs a gateway | auth source | isolation |
-|---|---|---|---|
-| `codex` | optional | gateway, `OPENAI_API_KEY`, or your existing `~/.codex` | writes a clean `CODEX_HOME` **only when** `--gateway` is set |
-| `claude` | no | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`, or `claude` login | none (uses your environment) |
-| `cmd` | no | whatever your command uses | none |
+| harness | binary | needs a gateway | auth source | model listing |
+|---|---|---|---|---|---|
+| `codex` | `codex` | optional | gateway, `OPENAI_API_KEY`, or your `~/.codex` | yes, via gateway `/v1/models` |
+| `claude` | `claude` | no | `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`, or login | no |
+| `gemini` | `gemini` | no | Gemini CLI login / `GEMINI_API_KEY` | no |
+| `opencode` | `opencode` | no | OpenCode config/credentials | no |
+| `cmd` | anything | no | whatever your command uses | no |
+
+Isolation: only the Codex adapter writes a clean `CODEX_HOME`, and only when
+`--gateway` is set. Every other harness runs in your ambient environment.
 
 ## Codex with a gateway
 
@@ -32,6 +37,26 @@ agentbench run --harness codex --inherit --models "gpt-5.1-codex"
 No gateway and no `--inherit` behaves the same way: without a gateway there is
 nothing to authenticate against, so the adapter does not fabricate a config.
 
+## Preflight: is the model actually usable?
+
+`agentbench run` validates every model **before** starting a lane:
+
+1. if the harness can enumerate models (Codex + gateway), the id must be in that
+   list — otherwise it fails with close-match suggestions and no tokens spent;
+2. otherwise it runs one tiny turn (`"Reply with exactly: OK"`) through the real
+   harness, with a timeout, and requires a successful exit and a non-empty reply.
+
+```bash
+agentbench preflight --harness codex  --gateway http://127.0.0.1:3425 --models opencode-go/qwen3.8-flash
+agentbench preflight --harness claude --models sonnet
+agentbench preflight --harness cmd --agent-cmd "my-agent {prompt}" --models whatever
+
+agentbench models --harness codex --gateway http://127.0.0.1:3425 --filter qwen
+```
+
+Skip the check with `--no-preflight`. Probes cost a handful of tokens and, for
+local models, also warm the engine.
+
 ## Claude Code
 
 ```bash
@@ -46,6 +71,23 @@ the same payload.
 
 Point it at a proxy with `ANTHROPIC_BASE_URL`. **Model ids are passed through
 unchanged**, so use whatever aliases your setup exposes.
+
+## Gemini CLI
+
+```bash
+agentbench run --harness gemini --models "gemini-2.5-pro"
+```
+
+Runs `gemini -p <prompt> -m <model> -y --output-format text`. Token usage is not
+reported by the CLI, so `usage.json` is zeroed for this harness.
+
+## OpenCode
+
+```bash
+agentbench run --harness opencode --models "opencode-go/qwen4-max"
+```
+
+Runs `opencode run <prompt> --model <model> --auto`. Usage is zeroed.
 
 ## Any other CLI (`cmd`)
 

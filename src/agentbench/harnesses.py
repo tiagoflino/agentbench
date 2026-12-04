@@ -5,6 +5,9 @@ import json
 import os
 import shlex
 import shutil
+import subprocess
+import tempfile
+import urllib.request
 from pathlib import Path
 
 from .config import Settings, write_harness_home
@@ -140,7 +143,42 @@ class CmdHarness(Harness):
             last.write_text(events.read_text(errors="replace")[-4000:] + "\n")
 
 
-HARNESSES = {"codex": CodexHarness, "claude": ClaudeHarness, "cmd": CmdHarness}
+class GeminiHarness(Harness):
+    name = "gemini"
+    supports_gateway = False
+
+    def command(self, settings, model, cwd, prompt):
+        return [shutil.which("gemini") or "gemini", "-p", prompt,
+                "-m", model, "-y", "--output-format", "text"]
+
+    def finalize(self, dst: Path) -> None:
+        last = dst / "last.txt"
+        if last.exists() and last.stat().st_size:
+            return
+        events = dst / "events.jsonl"
+        if events.exists():
+            last.write_text(events.read_text(errors="replace")[-4000:] + "\n")
+
+
+class OpencodeHarness(Harness):
+    name = "opencode"
+    supports_gateway = False
+
+    def command(self, settings, model, cwd, prompt):
+        return [shutil.which("opencode") or "opencode", "run", prompt,
+                "--model", model, "--auto"]
+
+    def finalize(self, dst: Path) -> None:
+        last = dst / "last.txt"
+        if last.exists() and last.stat().st_size:
+            return
+        events = dst / "events.jsonl"
+        if events.exists():
+            last.write_text(events.read_text(errors="replace")[-4000:] + "\n")
+
+
+HARNESSES = {"codex": CodexHarness, "claude": ClaudeHarness, "cmd": CmdHarness,
+             "gemini": GeminiHarness, "opencode": OpencodeHarness}
 
 
 def get_harness(name: str) -> Harness:
@@ -148,3 +186,41 @@ def get_harness(name: str) -> Harness:
         return HARNESSES[name]()
     except KeyError:
         raise SystemExit(f"unknown harness {name!r}; choose from {', '.join(HARNESSES)}")
+
+
+def list_models(settings: Settings) -> list[str] | None:
+    """Models the harness can enumerate itself, or None when it cannot."""
+    if settings.harness != "codex" or not settings.gateway:
+        return None
+    url = settings.gateway.rstrip("/") + "/v1/models"
+    try:
+        with urllib.request.urlopen(url, timeout=5) as resp:
+            payload = json.loads(resp.read())
+    except Exception:
+        return None
+    return sorted(m.get("id") for m in payload.get("data", []) if m.get("id"))
+
+
+def probe(settings: Settings, model: str, timeout: int = 180) -> tuple[bool, str]:
+    """One tiny turn through the real harness. Costs a few tokens; catches
+    unknown models, missing auth and broken config before a long run."""
+    h = get_harness(settings.harness)
+    with tempfile.TemporaryDirectory(prefix="agentbench-probe-") as tmp:
+        d = Path(tmp)
+        env = dict(h.prepare(settings), AGENTBENCH_LAST=str(d / "last.txt"))
+        argv = h.command(settings, model, d, "Reply with exactly: OK")
+        try:
+            proc = subprocess.run(argv, cwd=d, env=env, capture_output=True,
+                                  text=True, timeout=timeout)
+        except FileNotFoundError:
+            return False, f"binary not found: {argv[0]}"
+        except subprocess.TimeoutExpired:
+            return False, f"probe timed out after {timeout}s"
+        out = (proc.stdout or "").strip()
+        err = (proc.stderr or "").strip()
+        if proc.returncode != 0:
+            tail = (err or out)[-300:].replace("\n", " ")
+            return False, f"exit {proc.returncode}: {tail}"
+        if not out and not (d / "last.txt").exists():
+            return False, "empty response"
+        return True, (out or err)[:200].replace("\n", " ")

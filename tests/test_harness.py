@@ -1,12 +1,24 @@
 import json
 import os
 import subprocess
+import threading
 import tempfile
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from agentbench import harnesses
+import contextlib
+import io
+
 from agentbench.cli import main
+
+
+def run_cli(*argv):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        code = main(list(argv))
+    return code, buf.getvalue()
 from agentbench.config import Settings
 
 
@@ -69,3 +81,47 @@ class TestCmdHarnessEndToEnd(unittest.TestCase):
                                    str(home / "runs" / "fake")]), 0)
             report = json.loads((home / "runs" / "fake" / "report.json").read_text())
             self.assertEqual(report["models"][0]["overall"], 100.0)
+
+    def test_run_aborts_when_preflight_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            self.assertEqual(main(["--home", str(home), "build", "--only", "t1-knapsack"]), 0)
+            code = main(["--home", str(home), "run", "--harness", "cmd",
+                         "--agent-cmd", "sh -c 'exit 9'", "--models", "broken",
+                         "--tasks", "t1-knapsack", "--run-id", "blocked"])
+            self.assertEqual(code, 2)
+            self.assertFalse((home / "runs" / "blocked" / "broken" / "t1-knapsack").exists())
+
+
+class _Models(BaseHTTPRequestHandler):
+    def do_GET(self):
+        body = json.dumps({"data": [{"id": "acme/good"}, {"id": "acme/better"}]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        return
+
+
+class TestModelListing(unittest.TestCase):
+    def test_gateway_listing_and_preflight(self):
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), _Models)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            base = f"http://127.0.0.1:{srv.server_address[1]}"
+            with tempfile.TemporaryDirectory() as tmp:
+                code, out = run_cli("--home", tmp, "models",
+                                    "--harness", "codex", "--gateway", base)
+                self.assertEqual(code, 0)
+                self.assertIn("acme/good", out)
+                code, out = run_cli("--home", tmp, "preflight", "--harness", "codex",
+                                    "--gateway", base, "--models", "acme/good")
+                self.assertEqual(code, 0, out)
+                code, out = run_cli("--home", tmp, "preflight", "--harness", "codex",
+                                    "--gateway", base, "--models", "acme/typo")
+                self.assertEqual(code, 2)
+        finally:
+            srv.shutdown()

@@ -48,6 +48,7 @@ agentbench run --models "provider/model-a,provider/model-b" \
 | `--timeout` | per task, seconds (default 900) |
 | `--effort` | `model_reasoning_effort` forwarded to the harness |
 | `--resume` | skip tasks that already have a non-empty `last.txt` |
+| `--no-preflight` | skip the model availability check |
 | `--harness` | `codex` (default), `claude`, or `cmd` — see [harnesses.md](harnesses.md) |
 | `--gateway` | OpenAI-compatible gateway; only Codex uses it, and only then is a clean `CODEX_HOME` generated |
 | `--agent-cmd` | template for `--harness cmd` (`{prompt}`, `{model}`, `{cwd}`, `$AGENTBENCH_LAST`) |
@@ -62,6 +63,25 @@ exit_code      # 0 ok, 124 timeout, other = harness failure
 duration_s
 stderr.log
 ```
+
+## models
+
+```bash
+agentbench models --harness codex --gateway http://127.0.0.1:3425 --filter qwen
+```
+
+Lists model ids when the harness can enumerate them (Codex + gateway). For other
+harnesses it explains how to probe instead.
+
+## preflight
+
+```bash
+agentbench preflight --harness claude --models sonnet
+agentbench preflight --harness cmd --agent-cmd "my-agent {prompt}" --models anything
+```
+
+Exits 0 when every model answered a one-line probe, 2 otherwise. `run` calls this
+automatically.
 
 ## grade
 
