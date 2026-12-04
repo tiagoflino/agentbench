@@ -36,7 +36,8 @@ agentbench list --json   # [{"task": "t1-knapsack", "category": "algorithms", "b
 ```bash
 agentbench run --models "provider/model-a,provider/model-b" \
                [--tasks t1-knapsack,t26-stream] [--run-id NAME] \
-               [--timeout 900] [--effort low|medium|high] [--resume]
+               [--timeout 900] [--effort low|medium|high] [--resume] \
+               [--harness codex|claude|cmd] [--gateway URL] [--agent-cmd CMD] [--inherit]
 ```
 
 | flag | meaning |
@@ -47,6 +48,10 @@ agentbench run --models "provider/model-a,provider/model-b" \
 | `--timeout` | per task, seconds (default 900) |
 | `--effort` | `model_reasoning_effort` forwarded to the harness |
 | `--resume` | skip tasks that already have a non-empty `last.txt` |
+| `--harness` | `codex` (default), `claude`, or `cmd` — see [harnesses.md](harnesses.md) |
+| `--gateway` | OpenAI-compatible gateway; only Codex uses it, and only then is a clean `CODEX_HOME` generated |
+| `--agent-cmd` | template for `--harness cmd` (`{prompt}`, `{model}`, `{cwd}`, `$AGENTBENCH_LAST`) |
+| `--inherit` | do not isolate the agent config; use your own login/config |
 
 Each task directory receives:
 
@@ -104,6 +109,7 @@ are built. Exits non-zero if something is missing.
 | `AGENTBENCH_HOME` | `~/.cache/agentbench` | workspace root |
 | `AGENTBENCH_CODEX` | macOS app bundle path | codex binary |
 | `AGENTBENCH_GATEWAY` | `http://127.0.0.1:3425` | OpenAI-compatible gateway written into the generated `CODEX_HOME` |
+| `AGENTBENCH_HARNESS` | `codex` | default harness |
 
 ## Exit codes
 

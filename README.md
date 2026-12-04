@@ -66,6 +66,17 @@ agentbench grade ~/.cache/agentbench/runs/first
 agentbench grade ~/.cache/agentbench/runs/first --weights examples/weights.toml
 ```
 
+Any harness works — Codex with or without a gateway, Claude Code, or your own CLI:
+
+```bash
+agentbench run --harness codex  --gateway http://127.0.0.1:3425 --models ...   # isolated
+agentbench run --harness codex  --inherit --models ...                        # your auth
+agentbench run --harness claude --models "sonnet"
+agentbench run --harness cmd --agent-cmd "aider --message {prompt} --model {model}" --models m
+```
+
+See [docs/harnesses.md](docs/harnesses.md).
+
 `run` copies every task into an isolated directory (so the model never sees the
 hidden tests), injects `CODEX_HOME` with a clean config, and runs one lane per
 model. `grade` prints a per-task table, a per-category table, and writes

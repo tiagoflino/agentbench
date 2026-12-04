@@ -22,6 +22,14 @@ def _settings(args) -> Settings:
     s.effort = getattr(args, "effort", None) or s.effort
     s.timeout = getattr(args, "timeout", None) or s.timeout
     s.workers = getattr(args, "workers", None) or s.workers
+    if getattr(args, "harness", None):
+        s.harness = args.harness
+    if getattr(args, "gateway", None):
+        s.gateway = args.gateway
+    if getattr(args, "agent_cmd", None):
+        s.agent_cmd = args.agent_cmd
+    if hasattr(args, "isolate"):
+        s.isolate = bool(args.isolate)
     return s
 
 
@@ -107,19 +115,26 @@ def cmd_selftest(args) -> int:
 def cmd_doctor(args) -> int:
     s = _settings(args)
     checks = []
-    codex = Path(s.codex)
-    checks.append(("codex binary", codex.exists(), str(codex)))
+    if s.harness == "codex":
+        checks.append(("codex binary", Path(s.codex).exists(), s.codex))
+    elif s.harness == "claude":
+        found = shutil.which("claude")
+        checks.append(("claude binary", bool(found), found or "not found"))
+    elif s.harness == "cmd":
+        checks.append(("agent command", bool(s.agent_cmd), s.agent_cmd or "set --agent-cmd"))
     checks.append(("git", shutil.which("git") is not None, shutil.which("git") or ""))
     checks.append(("npx (browser MCP)", shutil.which("npx") is not None,
                    shutil.which("npx") or ""))
-    gateway = os.environ.get("AGENTBENCH_GATEWAY", "http://127.0.0.1:3425")
-    ok = False
-    try:
-        with urllib.request.urlopen(gateway.rstrip("/") + "/v1/models", timeout=3) as r:
-            ok = r.status == 200
-    except Exception:
+    if s.gateway:
         ok = False
-    checks.append(("gateway", ok, gateway))
+        try:
+            with urllib.request.urlopen(s.gateway.rstrip("/") + "/v1/models", timeout=3) as r:
+                ok = r.status == 200
+        except Exception:
+            ok = False
+        checks.append(("gateway", ok, s.gateway))
+    else:
+        checks.append(("gateway", True, "not set (using ambient auth)"))
     built = len(all_tasks(s))
     checks.append(("tasks built", built > 0, f"{built} in {s.tasks_dir}"))
     width = max(len(c[0]) for c in checks)
@@ -184,6 +199,13 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--models", action="append", required=True,
                    help="model ids, comma or space separated (repeatable)")
     r.add_argument("--tasks", action="append", help="task ids (default: all built)")
+    r.add_argument("--harness", choices=["codex", "claude", "cmd"],
+                   help="agent harness to drive (default: codex or $AGENTBENCH_HARNESS)")
+    r.add_argument("--gateway", help="OpenAI-compatible gateway for harnesses that support it")
+    r.add_argument("--agent-cmd", help="command template for --harness cmd; "
+                                       "placeholders: {prompt} {model} {cwd}")
+    r.add_argument("--inherit", dest="isolate", action="store_false",
+                   help="reuse your own agent config/auth instead of an isolated home")
     r.add_argument("--run-id")
     r.add_argument("--timeout", type=int)
     r.add_argument("--effort", choices=["minimal", "low", "medium", "high"])

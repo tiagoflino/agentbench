@@ -3,27 +3,35 @@
 ## Prerequisites
 
 - Python 3.10+
-- the `codex` CLI (the harness that executes tasks)
-- an OpenAI-compatible gateway exposing the models you want to test
+- an agent harness: `codex`, `claude`, or any CLI you can template with `--harness cmd`
+- optionally an OpenAI-compatible gateway (only needed for isolated Codex runs)
 - `git` (t21, t24) and `npx` (browser MCP for t15/t24)
 
 ```bash
 agentbench doctor
 ```
 
-## Configure the gateway
+## Pick a harness
 
-`agentbench` writes a clean `CODEX_HOME` per run with a provider named `magpie`
-and `base_url` from `$AGENTBENCH_GATEWAY` (default `http://127.0.0.1:3425`).
-Point that variable at whatever proxy exposes your model catalog:
+```bash
+agentbench run --harness codex  --gateway http://127.0.0.1:3425 --models ...   # isolated
+agentbench run --harness codex  --inherit --models ...                        # your auth
+agentbench run --harness claude --models "sonnet"                             # Claude Code
+agentbench run --harness cmd --agent-cmd "my-agent {prompt}" --models ...     # anything
+```
+
+With `--gateway`, `agentbench` writes a clean `CODEX_HOME` with a provider named
+`magpie` pointing at that URL. Without a gateway nothing is generated and your
+own login/config is used:
 
 ```bash
 export AGENTBENCH_GATEWAY=http://127.0.0.1:3425
 export AGENTBENCH_CODEX=/usr/local/bin/codex
+export AGENTBENCH_HARNESS=codex
 ```
 
-Model ids are passed through unchanged, so they must match your catalog (for
-example `opencode-go/qwen3.8-flash` or `splash/ISTA-DASLab/...`).
+Model ids are passed through unchanged, so they must match your catalog. See
+[harnesses.md](harnesses.md) for the full matrix.
 
 ## Build
 

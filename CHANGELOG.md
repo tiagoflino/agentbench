@@ -6,6 +6,28 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+### Added
+- Harness abstraction: `--harness codex|claude|cmd`.
+  - `claude` adapter (Claude Code `-p --output-format json`), including result
+    extraction and token usage.
+  - `cmd` adapter for any CLI, with `{prompt}`/`{model}`/`{cwd}` templating and
+    `$AGENTBENCH_LAST` for the final message.
+  - `--agent-cmd`, `--gateway`, `--inherit`, `AGENTBENCH_HARNESS`.
+- `usage.json` per task, written by the harness adapter; grading prefers it.
+
+### Changed
+- A gateway is no longer required: isolated `CODEX_HOME` is generated only when
+  `--gateway` is set, otherwise the ambient auth/config is used.
+- `agentbench doctor` checks the selected harness and treats the gateway as
+  optional.
+- Codex binary discovery now honours `AGENTBENCH_CODEX`, then `PATH`, then the
+  macOS bundle path.
+
+### Docs
+- New `docs/harnesses.md` (matrix, examples, capability differences).
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
@@ -43,7 +65,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   reporting, reference solutions for every graded task.
 - Homebrew formula (`tiagoflino/agentbench`) and PyPI package (`agentbench-ai`).
 
-[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/tiagoflino/agentbench/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/tiagoflino/agentbench/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/tiagoflino/agentbench/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/tiagoflino/agentbench/releases/tag/v0.1.0

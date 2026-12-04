@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentbench-ai"
-version = "0.2.0"
+version = "0.3.0"
 description = "Agentic coding benchmark: 26 tasks with executable graders, local vs cloud models"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Tiago Fortunato" }]
-keywords = ["llm", "benchmark", "agents", "codex", "evaluation", "tool-calling"]
+keywords = ["llm", "benchmark", "agents", "codex", "claude-code", "evaluation", "tool-calling"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Environment :: Console",

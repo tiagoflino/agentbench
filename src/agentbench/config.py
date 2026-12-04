@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -17,9 +18,15 @@ def default_home() -> Path:
 
 
 def codex_binary() -> str:
-    return os.environ.get("AGENTBENCH_CODEX",
-                          "/Applications/ChatGPT.app/Contents/Resources/codex-cli/"
-                          "CodexCLI.app/Contents/MacOS/codex")
+    env = os.environ.get("AGENTBENCH_CODEX")
+    if env:
+        return env
+    found = shutil.which("codex")
+    if found:
+        return found
+    mac = ("/Applications/ChatGPT.app/Contents/Resources/codex-cli/"
+           "CodexCLI.app/Contents/MacOS/codex")
+    return mac if Path(mac).exists() else "codex"
 
 
 @dataclass
@@ -30,6 +37,15 @@ class Settings:
     workers: int = 1
     codex: str = field(default_factory=codex_binary)
     codex_home: Path | None = None
+    harness: str = field(default_factory=lambda: os.environ.get("AGENTBENCH_HARNESS", "codex"))
+    gateway: str | None = field(default_factory=lambda: os.environ.get("AGENTBENCH_GATEWAY") or None)
+    isolate: bool = True
+    agent_cmd: str | None = None
+    anthropic_base_url: str | None = None
+
+    @property
+    def codex_binary(self) -> str:
+        return self.codex
 
     @property
     def tasks_dir(self) -> Path:
@@ -63,7 +79,7 @@ def write_harness_home(settings: Settings) -> Path:
     """Create a clean CODEX_HOME with the magpie provider and browser MCP."""
     home = settings.harness_home
     home.mkdir(parents=True, exist_ok=True)
-    base_url = os.environ.get("AGENTBENCH_GATEWAY", "http://127.0.0.1:3425/v1")
+    base_url = settings.gateway or "http://127.0.0.1:3425/v1"
     config = f'''model_provider = "magpie"
 forced_login_method = "api"
 approval_policy = "never"

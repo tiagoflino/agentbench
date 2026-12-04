@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import concurrent.futures as cf
 import contextlib
+import json
 import os
 import shutil
 import signal
@@ -13,7 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import ui
-from .config import Settings, all_tasks, write_harness_home
+from . import harnesses
+from .config import Settings, all_tasks
 
 
 def _slug(model: str) -> str:
@@ -26,7 +28,8 @@ def _port_for(slug: str, task: str) -> int:
     return 8800 + zlib.crc32(f"{slug}{task}".encode()) % 200
 
 
-def run_one(settings: Settings, model: str, task: str, dst: Path, harness: Path) -> dict:
+def run_one(settings: Settings, model: str, task: str, dst: Path,
+            harness, env: dict) -> dict:
     src = settings.tasks_dir / task
     dst.mkdir(parents=True, exist_ok=True)
     for item in src.iterdir():
@@ -41,14 +44,12 @@ def run_one(settings: Settings, model: str, task: str, dst: Path, harness: Path)
     (dst / "task.md").write_text(spec)
     (dst / ".port").write_text(str(port))
 
-    env = dict(os.environ, CODEX_HOME=str(harness))
+    argv = harness.command(settings, model, dst, spec)
+    env = dict(env, AGENTBENCH_LAST=str(dst / "last.txt"))
     started = time.time()
     proc = subprocess.Popen(
-        [settings.codex, "exec", "-C", str(dst), "-m", model,
-         "-c", f'model_reasoning_effort="{settings.effort}"',
-         "--skip-git-repo-check", "--ephemeral", "--json",
-         "-o", "last.txt", spec],
-        cwd=dst, env=env, stdout=open(dst / "events.jsonl", "w"),
+        argv, cwd=dst, env=env,
+        stdout=open(dst / "events.jsonl", "w"),
         stderr=open(dst / "stderr.log", "w"), start_new_session=True,
     )
     code = 0
@@ -57,6 +58,14 @@ def run_one(settings: Settings, model: str, task: str, dst: Path, harness: Path)
     except subprocess.TimeoutExpired:
         os.killpg(proc.pid, signal.SIGKILL)
         code = 124
+    try:
+        harness.finalize(dst)
+    except Exception:
+        pass
+    try:
+        (dst / "usage.json").write_text(json.dumps(harness.usage(dst)) + "\n")
+    except Exception:
+        pass
     (dst / "exit_code").write_text(str(code) + "\n")
     (dst / "duration_s").write_text(str(int(time.time() - started)) + "\n")
     subprocess.run(["pkill", "-f", f"http.server {port}"], capture_output=True)
@@ -67,7 +76,8 @@ def run_one(settings: Settings, model: str, task: str, dst: Path, harness: Path)
 def run(settings: Settings, models: list[str], tasks: list[str] | None = None,
         run_id: str | None = None, resume: bool = False,
         ui_enabled: bool = True) -> Path:
-    harness = write_harness_home(settings)
+    harness = harnesses.get_harness(settings.harness)
+    env = harness.prepare(settings)
     tasks = tasks or all_tasks(settings)
     if not tasks:
         raise SystemExit("no tasks built - run `agentbench build` first")
@@ -92,7 +102,7 @@ def run(settings: Settings, models: list[str], tasks: list[str] | None = None,
                 shutil.rmtree(dst)
             if dash:
                 dash.running(model, task)
-            res = run_one(settings, model, task, dst, harness)
+            res = run_one(settings, model, task, dst, harness, env)
             if dash:
                 dash.done(model, task, res["exit"], res["seconds"])
             else:

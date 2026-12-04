@@ -33,6 +33,14 @@ def last_msg(d: Path) -> str:
 
 
 def usage(d: Path) -> dict:
+    uj = d / "usage.json"
+    if uj.exists():
+        try:
+            data = json.loads(uj.read_text())
+            return {"in": data.get("in", 0), "out": data.get("out", 0),
+                    "tool_calls": data.get("tool_calls", 0)}
+        except Exception:
+            pass
     inp = out = calls = 0
     ev = d / "events.jsonl"
     if ev.exists():
