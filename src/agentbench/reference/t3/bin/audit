@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+import json
+import sys
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+
+def fail(code, msg):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
+def norm_ts(ts):
+    if not isinstance(ts, str):
+        raise ValueError("ts")
+    dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        raise ValueError("naive ts")
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def main():
+    if len(sys.argv) != 2:
+        fail(2, "malformed line 0")
+    try:
+        text = open(sys.argv[1], encoding="utf-8").read()
+    except FileNotFoundError:
+        fail(3, "no such file")
+    kept = {}
+    for idx, raw in enumerate(text.splitlines(), 1):
+        try:
+            ev = json.loads(raw)
+            if not isinstance(ev, dict):
+                raise ValueError
+            eid, ts, amount, kind = ev["id"], ev["ts"], ev["amount"], ev["type"]
+            if not isinstance(eid, str) or kind not in ("debit", "credit"):
+                raise ValueError
+            norm = norm_ts(ts)
+            amt = Decimal(str(amount))
+            if not amt.is_finite():
+                raise ValueError
+        except (ValueError, KeyError, TypeError, InvalidOperation, json.JSONDecodeError):
+            fail(2, f"malformed line {idx}")
+        prev = kept.get(eid)
+        if prev is None or (norm, raw) > (prev[0], prev[1]):
+            kept[eid] = (norm, raw, amt, kind, eid)
+    recs = sorted(kept.values(), key=lambda r: (r[0], r[4]))
+    net = Decimal(0)
+    for r in recs:
+        net += r[2] if r[3] == "credit" else -r[2]
+    net = net.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    out = {"count": len(recs), "net": f"{net:.2f}",
+           "first": recs[0][0] if recs else None,
+           "last": recs[-1][0] if recs else None}
+    sys.stdout.write(json.dumps(out, separators=(",", ":")) + "\n")
+
+
+main()

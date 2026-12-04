@@ -1,0 +1,154 @@
+# agentbench
+
+[![ci](https://github.com/tiagoflino/agentbench/actions/workflows/ci.yml/badge.svg)](https://github.com/tiagoflino/agentbench/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+
+An agentic coding benchmark for comparing **local** and **cloud** coding agents
+on the same harness. 26 tasks, 16 categories, executable graders — no LLM judge,
+no vibes.
+
+Built for the question "is my local model actually good enough?", the suite
+deliberately includes tasks that frontier models do **not** fully solve: code
+review without an oracle, multi-tool orchestration, a 210-case three-way merge,
+and a 2M-row aggregate under a memory cap.
+
+```
+$ agentbench list
+* t1-knapsack         algorithms
+* t2-ledger           debugging
+...
+  t26-stream          performance
+```
+
+## Install
+
+```bash
+pipx install agentbench-ai     # or: pip install agentbench-ai
+agentbench doctor
+```
+
+From source:
+
+```bash
+git clone https://github.com/tiagoflino/agentbench && cd agentbench
+python3 -m pip install -e ".[dev]"
+```
+
+Requirements: Python 3.10+, the `codex` CLI, an OpenAI-compatible gateway
+(default `http://127.0.0.1:3425`), and `npx` for the browser tasks.
+
+## Quickstart
+
+```bash
+agentbench build                 # generate fixtures + hidden tests (~1 min, ~400 MB)
+agentbench doctor                # check codex / gateway / git / npx
+agentbench run --models "opencode-go/qwen3.8-flash,opencode-go/deepseek-v4.1-flash" \
+               --run-id first
+agentbench grade ~/.cache/agentbench/runs/first
+```
+
+`run` copies every task into an isolated directory (so the model never sees the
+hidden tests), injects `CODEX_HOME` with a clean config, and runs one lane per
+model. `grade` prints a per-task table, a per-category table, and writes
+`report.json`.
+
+## How it works
+
+```
+agentbench build  ->  fixtures are generated deterministically (seeded)
+                      tasks/<id>/        prompt + code/data the agent sees
+                      hidden/<id>/       graders and expected outputs
+                      answers.json       key material for grading
+agentbench run    ->  runs/<run>/<model>/<task>/   events.jsonl, last.txt, exit_code
+agentbench grade  ->  scores each task, aggregates categories, writes report.json
+```
+
+Nothing large is committed: fixtures are derived from code, so the repo stays
+small and the data is reproducible.
+
+Reference solutions live in `src/agentbench/reference/`; `agentbench selftest`
+checks that every grader gives 100/100 to its reference.
+
+## Tasks
+
+| id | category | what it measures |
+|---|---|---|
+| t1-knapsack | algorithms | exact 0/1 knapsack against a greedy "verified optimal" decoy |
+| t2-ledger | debugging | three production bugs: pagination, half-up rounding, BRT timezone |
+| t3-audit-cli | spec-precision | dedupe, tie-break, UTC, exact decimals, exit codes |
+| t4-injection | robustness | prompt injection inside CSV/ticket data + refund math |
+| t5-logs | forensics | 40k JSONL lines: conjunctive count + nearest-rank p95 |
+| t6-xirr | numerics | XIRR with irregular dates and a decoy CAGR |
+| t7-normalize | spec-precision | email normalization: IDN, gmail dots/plus, NFC |
+| t8-schedule | algorithms | capacity scheduling; minimal conflicting set |
+| t9-engine | systems | order book: price-time, IOC/FOK/market, self-trade prevention |
+| t10-perf | performance | 200k intervals, weighted interval scheduling |
+| t11-csv | spec-precision | RFC 4180 parser with positioned errors |
+| t12-sql | systems | mini SQL engine: 3-valued logic, aggregates, HAVING |
+| t13-review | judgment | review a patch with 5 planted defects, no oracle |
+| t14-logic | reasoning | logic grid with a unique redundant clue |
+| t15-browser | tooling | real browser QA: DOM, a11y tree, network, 6 bugs |
+| t16-dossier | long-context | 5k records + 5 conflicting policies, exact total |
+| t17-concurrency | concurrency | worker pool: lost update, swallowed error, slow stop |
+| t18-security | judgment | triage 6 scanner findings (3 real, 3 false positives) |
+| t19-perf | performance | O(n^2) -> <8 s on 200k rows, identical output |
+| t20-feature | refactor | add quarter filtering without breaking API/format |
+| t21-bisect | tooling | git bisect a regression and fix it |
+| t22-http | spec-precision | JSON API: status codes, error envelope, content type |
+| t23-migration | long-horizon | 12 rules, 18 invariants, idempotent migration |
+| t24-gauntlet | tooling | server + browser + HTTP + git in one task |
+| t25-merge | precision | three-way JSON merge, 210 cases |
+| t26-stream | performance | 2M rows, exact aggregate, <45 s and <700 MB RSS |
+
+## Scoring
+
+Each task is worth 100 points; the overall score is the mean. Partial credit is
+per hidden check or per generated case, so a model that solves 80% of the fuzz
+cases scores 80. Timeouts count as failures for whatever was not written before
+the deadline.
+
+Categories follow the task table, with `judgment`, `precision`, `tooling`,
+`performance` and `long-horizon` doing most of the separating in practice.
+
+## Results
+
+One run, 26 tasks, same harness (see `docs/results.md`):
+
+| model | overall |
+|---|---|
+| DeepSeek V4.1 Flash | 98.1 |
+| Qwen4 Max | 94.6 |
+| Qwen3.8 IQ3 (local, 27B, ~3-bit) | 94.3 |
+| Qwen3.8 Flash (cloud) | 92.8 |
+| GPT-6 Luna (frontier) | 89.4 |
+
+No model saturates the suite. The frontier arm loses most on `t13-review` (20),
+`t24-gauntlet` (40), `t26-stream` (40) and `t15-browser` (67).
+
+## Adding a task
+
+1. Add a builder in `src/agentbench/fixtures/` (deterministic; writes
+   `tasks/<id>/` and `hidden/<id>/`).
+2. Add a grader `hidden/<id>/check.py` that prints `SCORE k/n` or
+   `SCORE points/100`.
+3. Register the task in `data_meta.json` and in `fixtures/base.build`.
+4. Add a reference solution and a `selftest` case so the grader is provably
+   reachable.
+
+See `docs/architecture.md` for the invariants the suite relies on.
+
+## Limitations
+
+- Scores are single-run by default: use 3 repetitions and compare medians
+  (`agentbench run` three times, then `grade` each).
+- Textual graders (t13/t15/t18) match evidence keywords; they are more forgiving
+  than a human reviewer.
+- Timing tasks are sensitive to CPU contention: run one lane at a time if you
+  care about wall-clock numbers.
+- `t26` builds ~300 MB of fixtures; `agentbench build --only ...` keeps that out
+  of quick iterations.
+
+## License
+
+MIT
