@@ -20,5 +20,10 @@ publish:
 	twine check dist/*
 	twine upload dist/*
 
+release:
+	@test -n "$$VERSION" || (echo "set VERSION=x.y.z" && exit 1)
+	git tag "v$$VERSION"
+	git push origin "v$$VERSION"
+
 clean:
 	rm -rf build dist src/*.egg-info
