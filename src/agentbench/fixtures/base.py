@@ -1142,7 +1142,7 @@ print(f"SCORE {ok}/{len(cases)}")
 def build(only=None, root=None):
     if root is not None:
         set_root(root)
-    from . import tier4, tier5, tier5b, tier6, tier7, tier8
+    from . import tier4, tier5, tier5b, tier6, tier7, tier8, tier9
 
     tasks = TASKS
     hidden = HIDDEN
@@ -1170,6 +1170,7 @@ def build(only=None, root=None):
         ("t25-merge", tier6.t25), ("t26-stream", tier6.t26),
         ("t27-calendar", tier7.t27), ("t28-daycount", tier7.t28),
         ("t29-coding", tier8.t29), ("t30-math", tier8.t30),
+        ("t31-sprint", tier9.t31),
     ]
     wanted = set(only) if only else None
     for name, fn in steps:

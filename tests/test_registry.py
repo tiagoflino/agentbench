@@ -8,7 +8,7 @@ from agentbench.config import PKG, task_catalog
 class TestRegistry(unittest.TestCase):
     def test_catalog_size(self):
         meta = task_catalog()
-        self.assertEqual(len(meta), 30)
+        self.assertEqual(len(meta), 31)
         self.assertEqual(len(set(meta)), 30)
 
     def test_ids_are_well_formed(self):

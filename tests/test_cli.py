@@ -21,7 +21,7 @@ class TestCli(unittest.TestCase):
             code, out = run_cli("--home", tmp, "list", "--json")
         self.assertEqual(code, 0)
         rows = json.loads(out)
-        self.assertEqual(len(rows), 30)
+        self.assertEqual(len(rows), 31)
         self.assertTrue(all(r["built"] is False for r in rows))
 
     def test_bare_invocation_prints_guide(self):

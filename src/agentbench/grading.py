@@ -14,6 +14,18 @@ ROOT = Path.cwd()
 ANS = {}
 TASKS = []
 META = json.loads((PKG / "data_meta.json").read_text())
+BUDGETS = {}
+BUDGET_MODE = "soft"
+BUDGET_FLOOR = 0.35
+BUDGET_BONUS = 0.10
+
+
+def configure_budgets(path=None, mode="soft", floor=0.35, bonus=0.10):
+    global BUDGETS, BUDGET_MODE, BUDGET_FLOOR, BUDGET_BONUS
+    from . import budgets as budget_mod
+
+    BUDGETS = budget_mod.load(path) if path else {}
+    BUDGET_MODE, BUDGET_FLOOR, BUDGET_BONUS = mode, floor, bonus
 
 
 def configure(root):
@@ -223,6 +235,13 @@ def grade_task(task: str, d: Path) -> tuple[float, str]:
         detail = (m.group(0) if m else "no score") + (" | " + "; ".join(fails[:2]) if fails else "")
         return (float(m.group(1)) if m else 0.0), detail
 
+    if task == "t31-sprint":
+        r = run(f'python3 {ROOT}/hidden/t31/check.py "{d}" {ROOT}/hidden/t31/cases.json', d)
+        m = re.search(r"SCORE (\d+)/(\d+)", r.stdout)
+        fails = [l for l in r.stdout.splitlines() if l.startswith("FAIL")]
+        detail = (m.group(0) if m else "no score") + (" | " + "; ".join(fails[:2]) if fails else "")
+        return (pct(int(m.group(1)), int(m.group(2))) if m else 0.0), detail
+
     if task == "t29-coding":
         r = run(f'python3 {ROOT}/hidden/t29/check.py "{d}" {ROOT}/hidden/t29/cases.json', d)
         m = re.search(r"SCORE (\d+)/(\d+)", r.stdout)
@@ -321,6 +340,24 @@ def _collect(run_dir: Path, weights):
                     detail += " [TIMEOUT]"
             except Exception as exc:  # noqa
                 score, detail = 0.0, f"grader error: {exc}"
+            base = score
+            budget = BUDGETS.get(task) if isinstance(BUDGETS, dict) else None
+            if budget:
+                from . import budgets as budget_mod
+
+                dur = 0.0
+                ds = d / "duration_s"
+                if ds.exists():
+                    try:
+                        dur = float(ds.read_text().strip())
+                    except Exception:
+                        dur = 0.0
+                ev = budget_mod.evaluate(budget, usage(d), dur, mode=BUDGET_MODE,
+                                         floor=BUDGET_FLOOR, bonus=BUDGET_BONUS)
+                if ev["factor"] != 1.0:
+                    score = min(100.0, score * ev["factor"])
+                    detail += (f" | budget x{ev['factor']:.2f} ({ev['axis']} "
+                               f"{ev['ratio']:.2f}), base {base:.0f}")
             per[task] = (score, detail)
             total += score
         rows.append({"model": model_name, "slug": slug_dir.name,

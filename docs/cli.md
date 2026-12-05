@@ -89,6 +89,7 @@ automatically.
 ```bash
 agentbench grade ~/.cache/agentbench/runs/r1
 agentbench grade ~/.cache/agentbench/runs/r1 --weights examples/weights.toml
+agentbench grade ~/.cache/agentbench/runs/r1 --budgets examples/budgets.toml
 ```
 
 Prints colored per-task and per-category tables, a summary line per model and a

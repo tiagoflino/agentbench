@@ -28,5 +28,6 @@
  "t27-calendar": "domain-knowledge",
  "t28-daycount": "domain-knowledge",
  "t29-coding": "codegen",
- "t30-math": "math"
+ "t30-math": "math",
+ "t31-sprint": "budget"
 }

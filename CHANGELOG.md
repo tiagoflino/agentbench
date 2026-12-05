@@ -6,6 +6,20 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
+### Added
+- Soft budgets: `grade --budgets FILE` scales each task's score by how close the
+  run stayed to `tool_calls` / `tokens_in` / `seconds`. Under budget earns a
+  bonus (default +10%), over budget decays as `1/ratio` down to a floor (0.35) —
+  never a zero. `--budget-mode soft|hard|off`, `--budget-floor`, `--budget-bonus`.
+- New category `budget` with `t31-sprint`: eight buggy functions, a visible test
+  suite, and a 30-call / 10-minute budget.
+- `examples/budgets.toml` with sensible budgets for the tool-heavy tasks.
+
+### Changed
+- A task's score is capped at 100 after the budget multiplier.
+
 ## [0.5.0] - 2026-12-05
 
 ### Added
@@ -127,7 +141,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   reporting, reference solutions for every graded task.
 - Homebrew formula (`tiagoflino/agentbench`) and PyPI package (`agentbench-ai`).
 
-[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/tiagoflino/agentbench/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/tiagoflino/agentbench/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/tiagoflino/agentbench/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/tiagoflino/agentbench/compare/v0.4.1...v0.4.2

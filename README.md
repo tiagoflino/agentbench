@@ -79,6 +79,8 @@ agentbench run --models "opencode-go/qwen3.8-flash,opencode-go/deepseek-v4.1-fla
 agentbench grade ~/.cache/agentbench/runs/first
 # optional: emphasis on shipping over puzzles
 agentbench grade ~/.cache/agentbench/runs/first --weights examples/weights.toml
+# optional: penalise runs that blow a tool/token/time budget
+agentbench grade ~/.cache/agentbench/runs/first --budgets examples/budgets.toml
 ```
 
 Any harness works — Codex with or without a gateway, Claude Code, or your own CLI:
@@ -173,6 +175,7 @@ checks that every grader gives 100/100 to its reference.
 | t28-daycount | domain-knowledge | 30/360 US vs 30E/360, ACT/360/365F, business-day conventions |
 | t29-coding | codegen | 11-function implementation sheet, procedurally generated, 110 hidden cases |
 | t30-math | math | 12 randomised word problems with exact decimal answers |
+| t31-sprint | budget | 8 buggy functions under a 30-call / 10-min budget, scored by proximity |
 
 ## Scoring
 

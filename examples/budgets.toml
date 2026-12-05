@@ -1,0 +1,22 @@
+# Per-task budgets. Over-budget scores are multiplied down (never zeroed):
+#   below budget -> up to +10% (efficiency bonus)
+#   above budget -> 1/ratio, floored at 0.35
+#   --budget-mode hard  -> always the floor when over
+#   --budget-mode off   -> ignore this file
+#
+# agentbench grade RUN --budgets examples/budgets.toml
+
+[tasks.t24-gauntlet]
+tool_calls = 90
+seconds = 900
+
+[tasks.t23-migration]
+tool_calls = 60
+seconds = 600
+
+[tasks.t25-merge]
+tool_calls = 40
+
+[tasks.t31-sprint]
+tool_calls = 35
+seconds = 720

@@ -40,6 +40,37 @@
 | t28 | 100 * cases/48 |
 | t29 | 100 * cases/110 |
 | t30 | 100 * problems/12 (tolerance 0.005) |
+| t31 | 100 * cases/16, then the budget multiplier |
+
+## Budgets (optional)
+
+Budgets do not fail a task; they scale its score by how close the run stayed to
+the limit. Provide them per task:
+
+```bash
+agentbench grade RUN --budgets examples/budgets.toml [--budget-mode soft|hard|off]
+```
+
+```toml
+[tasks.t31-sprint]
+tool_calls = 35
+seconds = 720
+tokens_in = 900000
+```
+
+Only the axes present are checked; the ratio is the worst of them:
+
+| situation | factor |
+|---|---|
+| under budget | `1 + bonus * (1 - ratio)`, capped at `1 + bonus` (default +10%) |
+| over budget, `soft` (default) | `max(floor, 1 / ratio)` — 2x over -> 0.5, 4x -> floor |
+| over budget, `hard` | `floor` (default 0.35) |
+| `--budget-mode off` | 1.0 (ignored) |
+
+`--budget-floor` and `--budget-bonus` override the constants. A task's score is
+capped at 100 after the multiplier, so a perfect, efficient run stays 100 while a
+sloppy one loses points without being zeroed. The detail column shows
+`budget x0.67 (tool_calls 1.50), base 87`.
 
 ## Timeouts
 

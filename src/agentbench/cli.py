@@ -154,6 +154,8 @@ def cmd_grade(args) -> int:
 
     s = _settings(args)
     grading.configure(s.home)
+    grading.configure_budgets(args.budgets, args.budget_mode, args.budget_floor,
+                              args.budget_bonus)
     sys.argv = ["agentbench-grade", str(args.run_dir)]
     if args.weights:
         sys.argv += ["--weights", str(args.weights)]
@@ -307,6 +309,10 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("run_dir")
     g.add_argument("--weights", help="TOML/JSON file with [categories] weights")
     g.add_argument("--markdown", action="store_true", help="print markdown instead of tables")
+    g.add_argument("--budgets", help="TOML/JSON with per-task {tool_calls,tokens_in,seconds}")
+    g.add_argument("--budget-mode", choices=["soft", "hard", "off"], default="soft")
+    g.add_argument("--budget-floor", type=float, default=0.35)
+    g.add_argument("--budget-bonus", type=float, default=0.10)
     g.set_defaults(func=cmd_grade)
 
     ml = sub.add_parser("models", help="list models the harness can enumerate")
