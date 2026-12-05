@@ -1142,11 +1142,18 @@ print(f"SCORE {ok}/{len(cases)}")
 def build(only=None, root=None):
     if root is not None:
         set_root(root)
-    from . import tier4, tier5, tier5b, tier6
+    from . import tier4, tier5, tier5b, tier6, tier7, tier8
 
     tasks = TASKS
     hidden = HIDDEN
-    answers = dict(ANSWERS)
+    answers_path = ROOT / "answers.json"
+    answers = {}
+    if answers_path.exists():
+        try:
+            answers.update(json.loads(answers_path.read_text()))
+        except Exception:
+            pass
+    answers.update(ANSWERS)
     steps = [
         ("t1-knapsack", t1), ("t2-ledger", t2), ("t3-audit-cli", t3),
         ("t4-injection", t4), ("t5-logs", t5), ("t6-xirr", t6),
@@ -1161,6 +1168,8 @@ def build(only=None, root=None):
         ("t21-bisect", tier5b.t21), ("t22-http", tier5b.t22),
         ("t23-migration", tier6.t23), ("t24-gauntlet", tier6.t24),
         ("t25-merge", tier6.t25), ("t26-stream", tier6.t26),
+        ("t27-calendar", tier7.t27), ("t28-daycount", tier7.t28),
+        ("t29-coding", tier8.t29), ("t30-math", tier8.t30),
     ]
     wanted = set(only) if only else None
     for name, fn in steps:

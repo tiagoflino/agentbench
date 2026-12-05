@@ -6,6 +6,26 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
+### Added
+- New category `domain-knowledge` with two exact, spec-driven tasks:
+  - `t27-calendar`: ISO-8601 weeks, nth weekday, DST-aware business days,
+    Gregorian computus, Brazilian holidays derived from Easter.
+  - `t28-daycount`: ACT/360, ACT/365F, 30/360 US, 30E/360, accrued interest and
+    four business-day conventions.
+- Benchmark-inspired, procedurally generated tasks (never the original items):
+  - `t29-coding`: an 11-function implementation sheet (HumanEval spirit) with 110
+    hidden cases generated per build.
+  - `t30-math`: 12 GSM8K-style word problems with randomised numbers and exact
+    decimal answers.
+- `grade` now divides the overall by the tasks actually present in the run and
+  reports `coverage` (`k/28`) instead of silently scoring missing tasks as zero.
+
+### Fixed
+- Incremental `agentbench build --only ...` no longer wipes `answers.json` for
+  tasks built earlier.
+
 ## [0.4.3] - 2026-12-04
 
 ### Fixed
@@ -107,7 +127,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   reporting, reference solutions for every graded task.
 - Homebrew formula (`tiagoflino/agentbench`) and PyPI package (`agentbench-ai`).
 
-[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/tiagoflino/agentbench/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/tiagoflino/agentbench/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/tiagoflino/agentbench/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/tiagoflino/agentbench/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/tiagoflino/agentbench/compare/v0.4.0...v0.4.1

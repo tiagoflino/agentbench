@@ -36,6 +36,10 @@
 | t24 | 100 * checks/10 |
 | t25 | 100 * cases/210 |
 | t26 | 60 correct output + 20 under 45 s + 20 under 700 MB RSS |
+| t27 | 100 * cases/26 |
+| t28 | 100 * cases/48 |
+| t29 | 100 * cases/110 |
+| t30 | 100 * problems/12 (tolerance 0.005) |
 
 ## Timeouts
 

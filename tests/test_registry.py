@@ -6,10 +6,10 @@ from agentbench.config import PKG, task_catalog
 
 
 class TestRegistry(unittest.TestCase):
-    def test_catalog_has_26_tasks(self):
+    def test_catalog_size(self):
         meta = task_catalog()
-        self.assertEqual(len(meta), 26)
-        self.assertEqual(len(set(meta)), 26)
+        self.assertEqual(len(meta), 30)
+        self.assertEqual(len(set(meta)), 30)
 
     def test_ids_are_well_formed(self):
         for task in task_catalog():
@@ -19,7 +19,7 @@ class TestRegistry(unittest.TestCase):
         cats = set(task_catalog().values())
         self.assertIn("tooling", cats)
         self.assertIn("long-horizon", cats)
-        self.assertLessEqual(len(cats), 16)
+        self.assertLessEqual(len(cats), 20)
 
     def test_every_task_has_reference_or_builder(self):
         from agentbench.fixtures import base

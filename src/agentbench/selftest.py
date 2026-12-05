@@ -232,6 +232,22 @@ shutil.copy(REF / "t26" / "agg.py", repo / "bin" / "agg")
 r = sh(f'python3 {ROOT / "hidden/t26/check.py"} {repo} {ROOT / "hidden/t26/hidden.jsonl"} {ROOT / "hidden/t26/expected.json"}')
 check("t26", "SCORE 100/100" in r.stdout, r.stdout + r.stderr)
 
+# t27
+repo = tmp / "t27"
+shutil.copytree(ROOT / "tasks" / "t27-calendar", repo)
+shutil.copy(REF / "t27" / "calendar_kit.py", repo / "calendar_kit.py")
+r = sh(f'python3 {ROOT / "hidden/t27/check.py"} {repo} {ROOT / "hidden/t27/cases.json"}')
+m = re.search(r"SCORE (\d+)/(\d+)", r.stdout)
+check("t27", bool(m) and m.group(1) == m.group(2), r.stdout + r.stderr)
+
+# t28
+repo = tmp / "t28"
+shutil.copytree(ROOT / "tasks" / "t28-daycount", repo)
+shutil.copy(REF / "t28" / "bond_math.py", repo / "bond_math.py")
+r = sh(f'python3 {ROOT / "hidden/t28/check.py"} {repo} {ROOT / "hidden/t28/cases.json"}')
+m = re.search(r"SCORE (\d+)/(\d+)", r.stdout)
+check("t28", bool(m) and m.group(1) == m.group(2), r.stdout + r.stderr)
+
 # t24 (simulated tool flow)
 import json as _json
 import socket as _socket

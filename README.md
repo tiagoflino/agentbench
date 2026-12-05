@@ -5,7 +5,7 @@
 [![python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
 An agentic coding benchmark for comparing **local** and **cloud** coding agents
-on the same harness. 26 tasks, 16 categories, executable graders — no LLM judge,
+on the same harness. 30 tasks, 19 categories, executable graders — no LLM judge,
 no vibes.
 
 Built for the question "is my local model actually good enough?", the suite
@@ -169,6 +169,10 @@ checks that every grader gives 100/100 to its reference.
 | t24-gauntlet | tooling | server + browser + HTTP + git in one task |
 | t25-merge | precision | three-way JSON merge, 210 cases |
 | t26-stream | performance | 2M rows, exact aggregate, <45 s and <700 MB RSS |
+| t27-calendar | domain-knowledge | ISO weeks, DST-aware business days, Easter, Brazilian holidays |
+| t28-daycount | domain-knowledge | 30/360 US vs 30E/360, ACT/360/365F, business-day conventions |
+| t29-coding | codegen | 11-function implementation sheet, procedurally generated, 110 hidden cases |
+| t30-math | math | 12 randomised word problems with exact decimal answers |
 
 ## Scoring
 

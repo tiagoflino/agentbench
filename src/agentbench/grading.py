@@ -223,6 +223,28 @@ def grade_task(task: str, d: Path) -> tuple[float, str]:
         detail = (m.group(0) if m else "no score") + (" | " + "; ".join(fails[:2]) if fails else "")
         return (float(m.group(1)) if m else 0.0), detail
 
+    if task == "t29-coding":
+        r = run(f'python3 {ROOT}/hidden/t29/check.py "{d}" {ROOT}/hidden/t29/cases.json', d)
+        m = re.search(r"SCORE (\d+)/(\d+)", r.stdout)
+        fails = [l for l in r.stdout.splitlines() if l.startswith("FAIL")]
+        detail = (m.group(0) if m else "no score") + (" | " + "; ".join(fails[:2]) if fails else "")
+        return (pct(int(m.group(1)), int(m.group(2))) if m else 0.0), detail
+
+    if task == "t30-math":
+        r = run(f'python3 {ROOT}/hidden/t30/check.py "{d}" {ROOT}/hidden/t30/key.json', d)
+        m = re.search(r"SCORE (\d+)/(\d+)", r.stdout)
+        fails = [l for l in r.stdout.splitlines() if l.startswith("FAIL")]
+        detail = (m.group(0) if m else "no score") + (" | " + "; ".join(fails[:2]) if fails else "")
+        return (pct(int(m.group(1)), int(m.group(2))) if m else 0.0), detail
+
+    if task in ("t27-calendar", "t28-daycount"):
+        key = task.split("-")[0]
+        r = run(f'python3 {ROOT}/hidden/{key}/check.py "{d}" {ROOT}/hidden/{key}/cases.json', d)
+        m = re.search(r"SCORE (\d+)/(\d+)", r.stdout)
+        fails = [l for l in r.stdout.splitlines() if l.startswith("FAIL")]
+        detail = (m.group(0) if m else "no score") + (" | " + "; ".join(fails[:2]) if fails else "")
+        return (pct(int(m.group(1)), int(m.group(2))) if m else 0.0), detail
+
     for tname, key in (("t13-review", "t13"), ("t14-logic", "t14"),
                        ("t15-browser", "t15"), ("t16-dossier", "t16")):
         if task == tname:
@@ -284,12 +306,14 @@ def _collect(run_dir: Path, weights):
                 model_name = (cand / ".model").read_text().strip()
                 break
         total = 0.0
+        present = 0
         per = {}
         for task in TASKS:
             d = slug_dir / task
             if not d.is_dir():
                 per[task] = (0.0, "missing run")
                 continue
+            present += 1
             try:
                 score, detail = grade_task(task, d)
                 ec = d / "exit_code"
@@ -300,7 +324,8 @@ def _collect(run_dir: Path, weights):
             per[task] = (score, detail)
             total += score
         rows.append({"model": model_name, "slug": slug_dir.name,
-                     "overall": total / len(TASKS), "tasks": per})
+                     "overall": total / present if present else 0.0,
+                     "coverage": present, "total_tasks": len(TASKS), "tasks": per})
     return rows
 
 
@@ -439,7 +464,8 @@ def main() -> None:
 
     out = {"run": str(run_dir), "weights": weights, "models": []}
     for r in rows:
-        entry = {"model": r["model"], "overall": r["overall"], "wall_s": r["wall_s"],
+        entry = {"model": r["model"], "overall": r["overall"],
+                 "coverage": f'{r["coverage"]}/{r["total_tasks"]}', "wall_s": r["wall_s"],
                  "in": r["in"], "out": r["out"], "tool_calls": r["tool_calls"],
                  "median_s": r["median_s"],
                  "tasks": {t: {"score": v[0], "detail": v[1]} for t, v in r["tasks"].items()}}

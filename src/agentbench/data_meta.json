@@ -24,5 +24,9 @@
  "t23-migration": "long-horizon",
  "t24-gauntlet": "tooling",
  "t25-merge": "precision",
- "t26-stream": "performance"
+ "t26-stream": "performance",
+ "t27-calendar": "domain-knowledge",
+ "t28-daycount": "domain-knowledge",
+ "t29-coding": "codegen",
+ "t30-math": "math"
 }
